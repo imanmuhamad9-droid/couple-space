@@ -85,7 +85,7 @@ export async function deleteDompet(idRaw: string) {
 
 /**
  * Tutup liburan yang sedang berjalan: semua transaksi dompet Liburan yang belum ditandai diberi cap waktu,
- * sehingga hitungan budget dan hari mulai dari awal. Transaksinya tetap ada.
+ * sehingga hitungannya mulai dari awal, lalu budget dan lama liburan dikosongkan. Transaksi dan saldo tetap ada.
  */
 export async function selesaiLiburan(idRaw: string) {
   return run(async () => {
@@ -101,6 +101,7 @@ export async function selesaiLiburan(idRaw: string) {
       throw new Error('Jalankan dulu migrasi 0011 di Supabase')
     }
     must(res)
+    must(await admin().from('dompet').update({ jatah: null, hari: null }).eq('id', id))
     revalidatePath('/', 'layout')
   })
 }

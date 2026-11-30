@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bulananHarian, geser, jatahInfo, liburanInfo, totalHarian, labelPeriode, milikDompet, periode, periodeDari, ringkasan, tanggalGajian } from '../lib/uang'
+import { bulananHarian, geser, jatahInfo, liburanInfo, totalBulanan, totalHarian, labelPeriode, milikDompet, periode, periodeDari, ringkasan, tanggalGajian } from '../lib/uang'
 import type { Transaksi } from '../lib/types'
 
 describe('tanggalGajian', () => {
@@ -229,4 +229,17 @@ describe('totalHarian', () => {
     expect(r[6]).toEqual({ tanggal: '2026-11-26', jumlah: 15_000 })
   })
   it('per dompet', () => expect(totalHarian(data, 'keluar', 'b', '2026-11-26')[6].jumlah).toBe(5_000))
+})
+
+describe('totalBulanan', () => {
+  const t = (tanggal: string, jumlah: number) => ({ tanggal, jumlah, jenis: 'keluar', dompetId: 'a' }) as Transaksi
+  const data = [t('2025-12-01', 1), t('2025-12-20', 2), t('2026-01-05', 4), t('2026-02-28', 8)]
+
+  it('per bulan, melewati tahun, hanya di dalam rentang', () => {
+    expect(totalBulanan(data, 'keluar', null, '2025-12-10', '2026-02-27')).toEqual([
+      { tanggal: '2025-12-01', jumlah: 2 },
+      { tanggal: '2026-01-01', jumlah: 4 },
+      { tanggal: '2026-02-01', jumlah: 0 },
+    ])
+  })
 })

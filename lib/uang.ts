@@ -162,6 +162,29 @@ export function liburanInfo(items: Transaksi[], dompetId: string, budget: number
   }
 }
 
+/** Seperti `totalHarian`, tetapi per bulan untuk rentang `dari`–`sampai`. `tanggal` = tanggal 1. */
+export function totalBulanan(
+  items: Transaksi[],
+  jenis: 'masuk' | 'keluar',
+  dompetId: string | null,
+  dari: string,
+  sampai: string,
+) {
+  const y = Number(dari.slice(0, 4))
+  const m = Number(dari.slice(5, 7))
+  const banyak = (Number(sampai.slice(0, 4)) - y) * 12 + Number(sampai.slice(5, 7)) - m + 1
+  return Array.from({ length: banyak }, (_, i) => {
+    const b = normal(y, m + i)
+    const bulan = `${b.y}-${pad(b.m)}`
+    const jumlah = items.reduce((s, t) => {
+      const masukHitungan =
+        t.tanggal.startsWith(bulan) && t.tanggal >= dari && t.tanggal <= sampai && t.jenis === jenis && (dompetId === null || t.dompetId === dompetId)
+      return masukHitungan ? s + t.jumlah : s
+    }, 0)
+    return { tanggal: `${bulan}-01`, jumlah }
+  })
+}
+
 /** Total uang masuk atau keluar per hari selama `n` hari sampai `today` (pindah dana tidak dihitung). */
 export function totalHarian(
   items: Transaksi[],

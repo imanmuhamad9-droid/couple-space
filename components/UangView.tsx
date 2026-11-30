@@ -9,7 +9,7 @@ import { useHorizontalReorder } from '@/hooks/useHorizontalReorder'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
 import { angka as rb, formatTanggal, formatTanggalSingkat, kapitalAwal, nowJakarta, rupiah } from '@/lib/format'
 import type { Dompet, Transaksi } from '@/lib/types'
-import { bulananHarian, geser, jatahInfo, labelPeriode, liburanInfo, milikDompet, periodeDari, ringkasan, totalHarian, type Status } from '@/lib/uang'
+import { bulananHarian, geser, jatahInfo, labelPeriode, liburanInfo, milikDompet, periodeDari, ringkasan, type Status } from '@/lib/uang'
 import { pindahUrut } from '@/lib/urut'
 import { useFeedback } from './Feedback'
 import { GrafikMinggu } from './GrafikMinggu'
@@ -536,13 +536,13 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                 {rupiah(terpakaiLiburan(selesai))}
               </p>
             )}
-            <div className="mb-1 flex items-center justify-between gap-2 px-1 text-xs font-semibold">
-              <h3 className="min-w-0 text-muted">{formatTanggal(tgl)}</h3>
-              <span className="shrink-0 rounded-full bg-gray-200 px-2 py-0.5">
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 px-3 text-xs">
+              <h3 className="min-w-0 font-semibold text-muted">{formatTanggal(tgl)}</h3>
+              <span className="shrink-0 tabular-nums text-muted">
                 {daftar.filter((t) => t.tanggal === tgl && cap(t) === selesai).length} transaksi
               </span>
             </div>
-            <div className="space-y-1.5">
+            <div className="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm">
               {tampil
                 .filter((t) => t.tanggal === tgl && cap(t) === selesai)
                 .map((t) => {
@@ -552,7 +552,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                       key={t.id}
                       type="button"
                       onClick={() => setSelected(t)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 text-left shadow-sm active:bg-gray-50"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left active:bg-gray-50"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-medium">{b.judul}</span>
@@ -574,12 +574,10 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
         open={grafik !== null}
         title={`Uang ${grafik ?? ''} · ${aktifId === null ? 'Semua dompet' : (nama.get(aktifId) ?? '')}`}
         onClose={() => setGrafik(null)}
+        bebasTutup
       >
         {grafik && (
-          <GrafikMinggu
-            data={totalHarian(items, grafik, aktifId, today)}
-            warna={grafik === 'masuk' ? 'text-done' : 'text-del'}
-          />
+          <GrafikMinggu items={items} jenis={grafik} dompetId={aktifId} today={today} />
         )}
       </Sheet>
 
@@ -678,6 +676,8 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
             // Pindah ke periode transaksi yang baru disimpan supaya langsung terlihat.
             setPer(periodeDari(tanggal))
             setPage(0)
+            // Transaksi baru ada di atas daftar: bawa layar ke atas. Setelah edit, posisi dibiarkan.
+            if (!editing) window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
       </Sheet>
@@ -710,7 +710,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
       <ConfirmSheet
         open={tutupLiburan !== null}
         title="Liburan selesai?"
-        message="Hitungan budget dan hari mulai dari awal. Riwayat liburan ini tetap ada, dipisah garis. Tidak bisa dibatalkan."
+        message="Budget dan lama liburan dikosongkan. Saldo dan riwayat liburan ini tetap ada. Tidak bisa dibatalkan."
         confirmLabel="Ya, mulai baru"
         onClose={() => setTutupLiburan(null)}
         onConfirm={() => tutupLiburan && track(selesaiLiburan(tutupLiburan.id), 'Liburan ditutup', 'Menyimpan...')}
