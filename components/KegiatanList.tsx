@@ -1,13 +1,13 @@
 'use client'
 
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { SlidersHorizontal } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { batalKegiatan, deleteKegiatan, markTerlaksana, reorderKegiatan } from '@/app/actions/kegiatan'
 import { useDragReorder } from '@/hooks/useDragReorder'
 import { useMinute } from '@/hooks/useMinute'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
-import { formatBulan, formatTanggal, formatTanggalHariRingkas, geserBulan, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
+import { formatBulan, formatBulanRingkas, formatTanggal, formatTanggalHariRingkas, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
 import { mapsUrl } from '@/lib/geo'
 import { kegiatanBerlangsung, moveItem, sudahTerlewat } from '@/lib/schedule'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
@@ -19,68 +19,11 @@ import { PhotoViewer } from './Photos'
 import { SelesaiForm } from './SelesaiForm'
 import { UbahPenilaian } from './UbahPenilaian'
 import { ConfirmSheet, Sheet } from './Sheet'
-import { Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
+import { Chip, Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
 
 type Mode = 'rencana' | 'histori'
 type Override = { tanggal: string; jam: string }
 
-/** Histori dimuat per bulan. Pencarian hanya mencakup yang dimuat, jadi saat mencari ada tautan ke semua bulan. */
-function PilihBulan({
-  aktif,
-  awal,
-  akhir,
-  mencari,
-  onPindah,
-}: {
-  aktif: string | null
-  awal: string
-  akhir: string
-  mencari: boolean
-  onPindah: () => void
-}) {
-  const tombol = 'grid size-11 place-items-center rounded-full bg-white shadow-sm'
-  const tautan = 'text-sm font-semibold text-upload'
-  const ke = (b: string) => ({ href: `/histori?bulan=${b}`, replace: true, scroll: false, onClick: onPindah })
-
-  if (!aktif) {
-    return (
-      <p className="mb-3 flex justify-between gap-3 px-4 text-sm text-muted">
-        Menampilkan semua bulan
-        <Link {...ke(akhir)} className={tautan}>
-          Per bulan
-        </Link>
-      </p>
-    )
-  }
-  const panah = (n: -1 | 1, boleh: boolean) => {
-    const Icon = n < 0 ? ChevronLeft : ChevronRight
-    return boleh ? (
-      <Link {...ke(geserBulan(aktif, n))} aria-label={n < 0 ? 'Bulan sebelumnya' : 'Bulan berikutnya'} className={tombol}>
-        <Icon size={18} />
-      </Link>
-    ) : (
-      <span className={`${tombol} opacity-30`}>
-        <Icon size={18} />
-      </span>
-    )
-  }
-  return (
-    <div className="mb-3 px-4">
-      <div className="flex items-center justify-between">
-        {panah(-1, aktif > awal)}
-        <p className="text-sm font-semibold">{formatBulan(aktif)}</p>
-        {panah(1, aktif < akhir)}
-      </div>
-      {mencari && (
-        <p className="mt-2 text-center">
-          <Link {...ke('semua')} className={tautan}>
-            Cari di semua bulan
-          </Link>
-        </p>
-      )}
-    </div>
-  )
-}
 
 /** "2 terlaksana · 1 batal · Rp 50.000" untuk judul satu hari di Histori. Yang batal tidak dihitung uangnya. */
 function ringkasanHari(items: Kegiatan[]) {
@@ -122,11 +65,14 @@ export function KegiatanList({
   dompet?: Dompet[]
   /** Hanya Rencana: jam kegiatan hari ini yang sudah diceklis. */
   selesaiHariIni?: string[]
-  /** Hanya Histori: bulan yang dimuat (null = semua) serta bulan tertua dan terbaru yang ada isinya. */
-  bulan?: { aktif: string | null; awal: string; akhir: string }
+  /** Hanya Histori: bulan yang dimuat (null = semua) dan daftar bulan yang ada isinya. */
+  bulan?: { aktif: string | null; ada: string[] }
 }) {
   const { track } = useFeedback()
   const [q, setQ] = useState('')
+  const [status, setStatus] = useState<'' | 'terlaksana' | 'batal'>('')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const router = useRouter()
   const [page, setPage] = useState(0)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Kegiatan | null>(null)
@@ -157,10 +103,15 @@ export function KegiatanList({
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const filtered = useMemo(
-    () => (words.length ? merged.filter((k) => words.every((w) => haystack(k).includes(w))) : merged),
+    () => merged.filter((k) => (!status || k.status === status) && words.every((w) => haystack(k).includes(w))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [merged, q],
+    [merged, q, status],
   )
+
+  function pilihBulan(b: string) {
+    setPage(0)
+    router.replace(`/histori?bulan=${b}`, { scroll: false })
+  }
 
   // 20 kartu per halaman; satu hari bisa terbelah di batas halaman.
   const pages = Math.max(1, Math.ceil(filtered.length / ITEM_PER_HALAMAN))
@@ -223,10 +174,31 @@ export function KegiatanList({
           setQ(v)
           setPage(0)
         }}
-        placeholder="Cari kegiatan, lokasi, tanggal..."
+        placeholder={mode === 'histori' ? 'Cari...' : 'Cari kegiatan, lokasi, tanggal...'}
+        right={
+          bulan && (
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-label="Filter bulan dan status"
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${
+                status ? 'border-upload bg-upload/10 text-upload' : 'border-line bg-white text-muted'
+              }`}
+            >
+              <SlidersHorizontal size={16} />
+              {bulan.aktif ? formatBulanRingkas(bulan.aktif) : 'Semua bulan'}
+              {status && ` · ${status === 'batal' ? 'Batal' : 'Terlaksana'}`}
+            </button>
+          )
+        }
       />
-
-      {bulan && <PilihBulan {...bulan} mencari={words.length > 0} onPindah={() => setPage(0)} />}
+      {bulan?.aktif && words.length > 0 && (
+        <p className="mb-3 text-center">
+          <button type="button" onClick={() => pilihBulan('semua')} className="text-sm font-semibold text-upload">
+            Cari di semua bulan
+          </button>
+        </p>
+      )}
 
       {filtered.length === 0 ? (
         <Empty>
@@ -236,7 +208,7 @@ export function KegiatanList({
               : bulan?.aktif
                 ? 'Tidak ada kegiatan di bulan ini.'
                 : 'Belum ada kegiatan yang terlaksana.'
-            : 'Tidak ada yang cocok dengan pencarianmu.'}
+            : 'Tidak ada yang cocok.'}
         </Empty>
       ) : (
         visibleDays.map((day) => {
@@ -292,6 +264,52 @@ export function KegiatanList({
       )}
 
       <Pagination page={cur} pages={pages} onChange={setPage} />
+
+      {bulan && (
+        <Sheet open={filterOpen} title="Filter" onClose={() => setFilterOpen(false)} bebasTutup>
+          <div className="space-y-4">
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-muted">Status</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['', 'Semua'],
+                    ['terlaksana', 'Terlaksana'],
+                    ['batal', 'Batal'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <Chip
+                    key={id}
+                    active={status === id}
+                    onClick={() => {
+                      setStatus(id)
+                      setPage(0)
+                    }}
+                  >
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-muted">Bulan</p>
+              <div className="flex flex-wrap gap-2">
+                <Chip active={bulan.aktif === null} onClick={() => pilihBulan('semua')}>
+                  Semua bulan
+                </Chip>
+                {bulan.ada.map((b) => (
+                  <Chip key={b} active={bulan.aktif === b} onClick={() => pilihBulan(b)}>
+                    {formatBulan(b)}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <button type="button" onClick={() => setFilterOpen(false)} className="h-11 w-full rounded-xl bg-upload font-semibold text-white">
+              Tutup
+            </button>
+          </div>
+        </Sheet>
+      )}
       {mode === 'rencana' && <Fab label="Tambah rencana" onClick={() => openForm(null)} />}
 
       <Sheet open={formOpen} title={editing ? 'Edit Rencana' : 'Tambah Rencana'} onClose={() => setFormOpen(false)}>

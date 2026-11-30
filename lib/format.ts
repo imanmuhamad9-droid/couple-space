@@ -61,6 +61,11 @@ export function formatBulan(bulan: string): string {
   return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(asUtc(`${bulan}-01`))
 }
 
+/** "Nov 2026" dari YYYY-MM. */
+export function formatBulanRingkas(bulan: string): string {
+  return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(asUtc(`${bulan}-01`))
+}
+
 /** "24 Nov" */
 export function formatTanggalSingkat(iso: string): string {
   return new Intl.DateTimeFormat('id-ID', {

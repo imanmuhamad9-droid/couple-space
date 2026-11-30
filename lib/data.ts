@@ -48,20 +48,19 @@ async function kunjunganPerTempat(): Promise<Map<string, number>> {
   return counts
 }
 
-/** Bulan (YYYY-MM) tertua dan terbaru yang ada isinya di Histori. null = Histori masih kosong. */
-export async function rentangHistori(): Promise<{ awal: string; akhir: string } | null> {
-  const ujung = async (ascending: boolean) => {
-    const res = await admin()
+/** Bulan (YYYY-MM) yang ada isinya di Histori, terbaru di depan. */
+export async function bulanHistori(): Promise<string[]> {
+  const res = await semuaBaris((a, b) =>
+    admin()
       .from('kegiatan')
       .select('tanggal')
       .in('status', ['terlaksana', 'batal'])
-      .order('tanggal', { ascending })
-      .limit(1)
-    if (res.error) throw new Error(res.error.message)
-    return (res.data?.[0]?.tanggal as string | undefined)?.slice(0, 7)
-  }
-  const [awal, akhir] = await Promise.all([ujung(true), ujung(false)])
-  return awal && akhir ? { awal, akhir } : null
+      .order('tanggal', { ascending: false })
+      .order('id')
+      .range(a, b),
+  )
+  if (res.error) throw new Error(res.error.message)
+  return [...new Set((res.data ?? []).map((r) => (r.tanggal as string).slice(0, 7)))]
 }
 
 /** 'terlaksana' = isi Histori, termasuk yang batal. `bulan` (YYYY-MM) = hanya bulan itu. */
