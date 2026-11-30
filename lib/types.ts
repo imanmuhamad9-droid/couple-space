@@ -1,4 +1,8 @@
-export type Status = 'rencana' | 'terlaksana'
+export type Status = 'rencana' | 'terlaksana' | 'batal'
+
+import type { Nilai } from './nilai'
+
+export type Ulasan = { id: string; tanggal: string; nilai: Nilai; catatan: string | null }
 
 /** Lampiran: foto atau PDF (tabel `foto` menampung keduanya). */
 export type FotoItem = { id: string; url: string; pdf: boolean; nama: string | null }
@@ -13,6 +17,9 @@ export type Kegiatan = {
   status: Status
   /** Tempat di Database yang dipilih saat membuat rencana (boleh kosong). */
   tempatId: string | null
+  /** Catatan saat ceklis: kesan tempat, atau alasan batal. */
+  catatan?: string | null
+  nilai?: Nilai | null
   fotos: FotoItem[]
 }
 
@@ -30,6 +37,8 @@ export type Tempat = {
   kunjungan: number
   /** ISO timestamp, untuk urutan "terbaru ditambahkan". */
   createdAt: string
+  /** Kunjungan yang diberi bintang atau catatan, terbaru di atas. */
+  ulasan?: Ulasan[]
   fotos: FotoItem[]
 }
 

@@ -24,6 +24,9 @@ export function KegiatanDetail({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
+        {item.status === 'batal' && (
+          <span className="inline-block rounded-full bg-del/10 px-2.5 py-0.5 text-xs font-semibold text-del">Batal</span>
+        )}
         {done && (
           <span className="inline-block rounded-full bg-done/10 px-2.5 py-0.5 text-xs font-semibold text-done">
             Terlaksana
@@ -59,6 +62,18 @@ export function KegiatanDetail({
           </p>
         )}
       </div>
+
+      {(item.catatan || item.nilai) && (
+        <div className="rounded-xl bg-gray-100 p-3 text-sm">
+          {Object.entries(item.nilai ?? {}).map(([a, n]) => (
+            <p key={a} className="flex justify-between gap-3">
+              <span className="text-muted">{a}</span>
+              <span className="text-amber-500">{'★'.repeat(n)}</span>
+            </p>
+          ))}
+          {item.catatan && <p className="break-words">{item.catatan}</p>}
+        </div>
+      )}
 
       <div>
         <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">

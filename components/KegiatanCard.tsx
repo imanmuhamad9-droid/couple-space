@@ -4,6 +4,7 @@ import { Check, ChevronRight, ExternalLink, MapPin, Paperclip, Pencil, Trash2 } 
 import type { CSSProperties, HTMLAttributes } from 'react'
 import { isHttpLink } from '@/lib/geo'
 import { rupiah } from '@/lib/format'
+import { rataRata, tulisNilai } from '@/lib/nilai'
 import type { Kegiatan } from '@/lib/types'
 import { UploadButton } from './Photos'
 
@@ -44,16 +45,26 @@ export function KegiatanCard({
   onOpenDetail,
 }: Props) {
   const done = item.status === 'terlaksana'
+  const batal = item.status === 'batal'
   const berwarna = active || terlewat
   const linkLokasi = isHttpLink(item.lokasi)
   // Tujuan Maps: tempat dari Database, atau lokasi yang isinya link. Teks lokasi biasa tetap tampil sebagai teks.
   const mapsLink = mapsHref ?? (linkLokasi ? item.lokasi.trim() : undefined)
   const textLokasi = item.lokasi !== '' && !linkLokasi
+  const rata = rataRata(Object.values(item.nilai ?? {}))
   return (
     <article
       data-card-id={item.id}
       style={style}
       {...dragProps}
+      // Histori: tekan kartunya untuk membuka keterangan lengkap (tombol dan tautan di dalamnya tetap jalan sendiri).
+      onClick={
+        mode === 'histori'
+          ? (e) => {
+              if (!(e.target as Element).closest('button, a, input, label, [role="dialog"]')) onOpenDetail()
+            }
+          : dragProps?.onClick
+      }
       className={`rounded-xl px-2.5 py-2 transition-shadow ${
         terlewat
           ? 'bg-gradient-to-br from-red-700 to-red-500 text-white shadow-md'
@@ -72,7 +83,7 @@ export function KegiatanCard({
         </span>
         <h3
           className={`min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug ${
-            done ? 'text-muted line-through' : ''
+            done ? 'text-done' : batal ? 'text-del line-through' : ''
           }`}
         >
           {item.kegiatan}
@@ -86,6 +97,9 @@ export function KegiatanCard({
         {terlewat && (
           <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-semibold">Terlewat</span>
         )}
+        {batal && (
+          <span className="shrink-0 rounded-full bg-del/10 px-2 py-0.5 text-[11px] font-semibold text-del">Batal</span>
+        )}
         {done && (
           <span className="shrink-0 rounded-full bg-done/10 px-2 py-0.5 text-[11px] font-semibold text-done">
             Terlaksana
@@ -93,7 +107,7 @@ export function KegiatanCard({
         )}
       </div>
 
-      {(textLokasi || item.budget > 0) && (
+      {(textLokasi || (item.budget > 0 && !batal)) && (
         <p className={`mt-1 flex items-center gap-1 text-xs ${berwarna ? 'text-white/90' : 'text-muted'}`}>
           {textLokasi && (
             <>
@@ -101,8 +115,15 @@ export function KegiatanCard({
               <span className="truncate">{item.lokasi}</span>
             </>
           )}
-          {textLokasi && item.budget > 0 && <span aria-hidden="true">·</span>}
-          {item.budget > 0 && <span className="shrink-0">{rupiah(item.budget)}</span>}
+          {textLokasi && item.budget > 0 && !batal && <span aria-hidden="true">·</span>}
+          {item.budget > 0 && !batal && <span className="shrink-0">{rupiah(item.budget)}</span>}
+        </p>
+      )}
+
+      {(rata !== null || item.catatan) && (
+        <p className="mt-1 break-words text-xs text-muted">
+          {rata !== null && <span className="font-semibold text-amber-600">★ {tulisNilai(rata)} </span>}
+          {item.catatan}
         </p>
       )}
 
@@ -153,7 +174,7 @@ export function KegiatanCard({
         </div>
       </div>
 
-      {item.fotos.length > 0 && (
+      {(item.fotos.length > 0 || mode === 'histori') && (
         <button
           type="button"
           onClick={onOpenDetail}
@@ -162,7 +183,7 @@ export function KegiatanCard({
           }`}
         >
           <span className="flex items-center gap-1.5">
-            <Paperclip size={14} /> {item.fotos.length} lampiran
+            <Paperclip size={14} /> {item.fotos.length ? `${item.fotos.length} lampiran` : 'Keterangan'}
           </span>
           <span className="flex items-center gap-0.5 opacity-70">
             Lihat detail <ChevronRight size={14} />

@@ -25,6 +25,17 @@ const Pengeluaran = z.object({
   dompetId: z.uuid('Pilih dompet'),
 })
 
+const Catatan = z.string().trim().max(500, 'Catatan terlalu panjang').transform(kapitalAwal)
+const Penilaian = z.object({
+  nilai: z.record(z.string().max(30), z.number().int().min(1).max(5)),
+  catatan: Catatan,
+})
+
+/** Pesan yang jelas bila database belum dimigrasi. */
+function cekMigrasi(error: { message: string } | null) {
+  if (error && /nilai|catatan|status_check/.test(error.message)) throw new Error('Jalankan dulu migrasi 0014 di Supabase')
+}
+
 const ChangesInput = z
   .array(
     z.object({
@@ -50,7 +61,7 @@ export async function saveKegiatan(input: z.input<typeof SaveInput>) {
     const { id, tempatId, ...fields } = SaveInput.parse(input)
     const v = tempatId === undefined ? fields : { ...fields, tempat_id: tempatId }
     if (id) {
-      if ((await statusOf(id)) === 'terlaksana') throw new Error('Kegiatan yang sudah terlaksana tidak bisa diubah')
+      if ((await statusOf(id)) !== 'rencana') throw new Error('Kegiatan di Histori tidak bisa diubah')
       must(await admin().from('kegiatan').update(v).eq('id', id))
     } else {
       must(await admin().from('kegiatan').insert(v))
@@ -62,7 +73,7 @@ export async function saveKegiatan(input: z.input<typeof SaveInput>) {
 export async function deleteKegiatan(idRaw: string) {
   return run(async () => {
     const id = Id.parse(idRaw)
-    if ((await statusOf(id)) === 'terlaksana') throw new Error('Kegiatan yang sudah terlaksana tidak bisa dihapus')
+    if ((await statusOf(id)) !== 'rencana') throw new Error('Kegiatan di Histori tidak bisa dihapus')
     await removeOwnerFiles('kegiatan_id', id)
     must(await admin().from('kegiatan').delete().eq('id', id))
     refresh()
@@ -80,30 +91,35 @@ export async function markTerlaksana(
   idRaw: string,
   tempatIdRaw?: string | null,
   pengeluaranRaw?: z.input<typeof Pengeluaran> | null,
+  penilaianRaw?: z.input<typeof Penilaian> | null,
 ) {
   return run(async () => {
     const id = Id.parse(idRaw)
     const picked = tempatIdRaw ? Id.parse(tempatIdRaw) : null
     const keluar = pengeluaranRaw ? Pengeluaran.parse(pengeluaranRaw) : null
+    const penilaian = penilaianRaw ? Penilaian.parse(penilaianRaw) : null
 
     const cur = must(await admin().from('kegiatan').select('*').eq('id', id).maybeSingle())
     if (!cur.data) throw new Error('Kegiatan tidak ditemukan')
     const row = cur.data as { status: string; tanggal: string; kegiatan: string; tempat_id?: string | null }
     if (row.status !== 'rencana') throw new Error('Kegiatan ini sudah terlaksana')
 
-    const diubah = must(
-      await admin()
+    const hasil = await admin()
         .from('kegiatan')
         .update({
           status: 'terlaksana',
           terlaksana_at: new Date().toISOString(),
           ...(picked && !row.tempat_id ? { tempat_id: picked } : {}),
           ...(keluar ? { budget: keluar.jumlah } : {}),
+          // hanya dikirim bila diisi, supaya ceklis biasa tetap jalan sebelum migrasi 0014
+          ...(penilaian && Object.keys(penilaian.nilai).length ? { nilai: penilaian.nilai } : {}),
+          ...(penilaian?.catatan ? { catatan: penilaian.catatan } : {}),
         })
         .eq('id', id)
         .eq('status', 'rencana')
-        .select('id'),
-    )
+        .select('id')
+    cekMigrasi(hasil.error)
+    const diubah = must(hasil)
     // Tidak ada baris berubah = sudah ditandai dari tempat lain: jangan catat pengeluaran dua kali.
     if (!diubah.data?.length) throw new Error('Kegiatan ini sudah terlaksana')
 
@@ -129,6 +145,23 @@ export async function markTerlaksana(
     refresh()
     if (uangGagal) throw new Error('Sudah terlaksana, tetapi pengeluaran gagal dicatat. Tambahkan manual di Uang.')
     if (lampiranGagal) throw new Error('Sudah terlaksana, tetapi lampiran Rencana gagal dihapus. Hapus manual dari Histori.')
+  })
+}
+
+/** Rencana yang tidak jadi: pindah ke Histori berstatus batal. Lampirannya dibiarkan (mis. bukti DP). */
+export async function batalKegiatan(idRaw: string, catatanRaw: string) {
+  return run(async () => {
+    const id = Id.parse(idRaw)
+    const catatan = Catatan.parse(catatanRaw)
+    const res = await admin()
+      .from('kegiatan')
+      .update({ status: 'batal', ...(catatan ? { catatan } : {}) })
+      .eq('id', id)
+      .eq('status', 'rencana')
+      .select('id')
+    cekMigrasi(res.error)
+    if (!must(res).data?.length) throw new Error('Kegiatan ini sudah ada di Histori')
+    refresh()
   })
 }
 

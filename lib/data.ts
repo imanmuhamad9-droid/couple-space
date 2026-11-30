@@ -3,7 +3,7 @@ import type { Gantian } from './gantian'
 import { FOTO_BUCKET, FOTO_URL_TTL } from './constants'
 import { hhmm } from './format'
 import { admin } from './supabase-admin'
-import type { Dompet, FotoItem, Kegiatan, Status, Tempat, TempatRingkas, Transaksi } from './types'
+import type { Dompet, FotoItem, Kegiatan, Status, Tempat, TempatRingkas, Transaksi, Ulasan } from './types'
 
 type FotoRow = { id: string; storage_path: string; created_at: string; mime_type?: string; nama_file?: string | null }
 
@@ -43,12 +43,13 @@ async function kunjunganPerTempat(): Promise<Map<string, number>> {
   return counts
 }
 
-export async function listKegiatan(status: Status): Promise<Kegiatan[]> {
+/** 'terlaksana' = isi Histori, termasuk yang batal. */
+export async function listKegiatan(status: 'rencana' | 'terlaksana'): Promise<Kegiatan[]> {
   // Foto ikut dalam satu query (relasi foto.kegiatan_id), jadi tidak ada query kedua.
   const res = await admin()
     .from('kegiatan')
     .select('*, foto(*)')
-    .eq('status', status)
+    .in('status', status === 'rencana' ? ['rencana'] : ['terlaksana', 'batal'])
     .order('tanggal', { ascending: true })
     .order('jam', { ascending: true })
   if (res.error) throw new Error(res.error.message)
@@ -64,6 +65,8 @@ export async function listKegiatan(status: Status): Promise<Kegiatan[]> {
     budget: r.budget,
     status: r.status as Status,
     tempatId: (r.tempat_id as string | null | undefined) ?? null,
+    catatan: (r.catatan as string | null | undefined) ?? null,
+    nilai: (r.nilai as Kegiatan['nilai'] | undefined) ?? null,
     fotos: toItems(r.foto as FotoRow[], urls),
   }))
 }
@@ -75,10 +78,30 @@ export async function jamSelesai(tanggal: string): Promise<string[]> {
   return (res.data ?? []).map((r) => hhmm(r.jam) ?? '00:00')
 }
 
+/** Bintang dan catatan tiap kunjungan, dikelompokkan per tempat. */
+async function ulasanPerTempat(): Promise<Map<string, Ulasan[]>> {
+  const hasil = new Map<string, Ulasan[]>()
+  const res = await admin()
+    .from('kegiatan')
+    .select('*')
+    .eq('status', 'terlaksana')
+    .not('tempat_id', 'is', null)
+    .order('tanggal', { ascending: false })
+  if (res.error) return hasil
+  for (const r of res.data ?? []) {
+    if (!r.nilai && !r.catatan) continue
+    const id = r.tempat_id as string
+    const baris = { id: r.id, tanggal: r.tanggal, nilai: r.nilai ?? {}, catatan: r.catatan ?? null }
+    hasil.set(id, [...(hasil.get(id) ?? []), baris])
+  }
+  return hasil
+}
+
 export async function listTempat(): Promise<Tempat[]> {
-  const [res, kunjungan] = await Promise.all([
+  const [res, kunjungan, ulasan] = await Promise.all([
     admin().from('tempat').select('*, foto(*)').order('nama', { ascending: true }),
     kunjunganPerTempat(),
+    ulasanPerTempat(),
   ])
   if (res.error) throw new Error(res.error.message)
 
@@ -96,6 +119,7 @@ export async function listTempat(): Promise<Tempat[]> {
     lng: r.lng,
     kunjungan: kunjungan.get(r.id) ?? 0,
     createdAt: r.created_at as string,
+    ulasan: ulasan.get(r.id) ?? [],
     fotos: toItems(r.foto as FotoRow[], urls),
   }))
 }

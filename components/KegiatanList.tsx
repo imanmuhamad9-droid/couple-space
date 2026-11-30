@@ -1,11 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { deleteKegiatan, markTerlaksana, reorderKegiatan } from '@/app/actions/kegiatan'
+import { batalKegiatan, deleteKegiatan, markTerlaksana, reorderKegiatan } from '@/app/actions/kegiatan'
 import { useDragReorder } from '@/hooks/useDragReorder'
 import { useMinute } from '@/hooks/useMinute'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
-import { angka, formatTanggal, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
+import { formatTanggal, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
 import { mapsUrl } from '@/lib/geo'
 import { kegiatanBerlangsung, moveItem, sudahTerlewat } from '@/lib/schedule'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
@@ -14,9 +14,9 @@ import { KegiatanCard } from './KegiatanCard'
 import { KegiatanDetail } from './KegiatanDetail'
 import { KegiatanForm } from './KegiatanForm'
 import { PhotoViewer } from './Photos'
-import { PlaceSuggest } from './PlaceSuggest'
+import { SelesaiForm } from './SelesaiForm'
 import { ConfirmSheet, Sheet } from './Sheet'
-import { Empty, Fab, Field, inputCls, PageHeader, Pagination, SearchBox } from './ui'
+import { Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
 
 type Mode = 'rencana' | 'histori'
 type Override = { tanggal: string; jam: string }
@@ -36,102 +36,6 @@ function haystack(k: Kegiatan) {
   ]
     .join(' ')
     .toLowerCase()
-}
-
-/**
- * Isi sheet "terlaksana": tempat boleh dipilih dari Database (agar tercatat sebagai kunjungan) dan
- * pengeluarannya boleh langsung dicatat ke Uang. Keduanya opsional.
- */
-function DoneBody({
-  item,
-  tempat,
-  dompet,
-  onCancel,
-  onConfirm,
-}: {
-  item: Kegiatan
-  tempat: TempatRingkas[]
-  dompet: Dompet[]
-  onCancel: () => void
-  onConfirm: (tempatId: string | null, pengeluaran: { jumlah: number; dompetId: string } | null) => void
-}) {
-  const linked = tempat.find((t) => t.id === item.tempatId) ?? null
-  const [text, setText] = useState('')
-  const [picked, setPicked] = useState<TempatRingkas | null>(null)
-  const [digits, setDigits] = useState(item.budget > 0 ? String(item.budget) : '')
-  const [dompetId, setDompetId] = useState(dompet[0]?.id ?? '')
-
-  return (
-    <div className="space-y-3">
-      {linked ? (
-        <p className="rounded-xl bg-done/10 px-3 py-2 text-sm text-done">
-          Kunjungan ke <strong>{linked.nama}</strong> akan bertambah 1.
-        </p>
-      ) : (
-        <PlaceSuggest
-          label="Di tempat mana?"
-          places={tempat}
-          value={text}
-          picked={picked}
-          onText={(v) => {
-            setText(v)
-            if (picked && v !== picked.nama) setPicked(null)
-          }}
-          onPick={(t) => {
-            setPicked(t)
-            setText(t.nama)
-          }}
-          placeholder="Ketik nama tempat dari Database"
-          maxLength={150}
-        />
-      )}
-      {dompet.length > 0 && (
-        <div>
-          <Field label="Habis berapa? (Rp)">
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              value={digits ? angka(Number(digits)) : ''}
-              onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 9))}
-              placeholder="0"
-              className={inputCls}
-            />
-          </Field>
-          <p className="mt-1 text-xs text-muted">
-            Diisi = masuk ke Uang keluar. Kosongkan kalau sudah kamu catat di Uang.
-          </p>
-        </div>
-      )}
-      {Number(digits) > 0 && dompet.length > 0 && (
-        <Field label="Dari dompet">
-          <select required value={dompetId} onChange={(e) => setDompetId(e.target.value)} className={inputCls}>
-            {dompet.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nama}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <div className="grid grid-cols-2 gap-3 pt-1">
-        <button type="button" onClick={onCancel} className="h-12 rounded-xl bg-gray-100 font-semibold">
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            onConfirm(
-              linked ? null : (picked?.id ?? null),
-              Number(digits) > 0 && dompetId ? { jumlah: Number(digits), dompetId } : null,
-            )
-          }
-          className="h-12 rounded-xl bg-done font-semibold text-white"
-        >
-          Ya, terlaksana
-        </button>
-      </div>
-    </div>
-  )
 }
 
 export function KegiatanList({
@@ -276,7 +180,7 @@ export function KegiatanList({
                 <span className="shrink-0 rounded-full bg-gray-200 px-2 py-0.5">
                   {mode === 'rencana'
                     ? `${merged.filter((x) => x.tanggal === day).length} rencana`
-                    : rupiah(merged.reduce((s, x) => (x.tanggal === day ? s + x.budget : s), 0))}
+                    : rupiah(merged.reduce((s, x) => (x.tanggal === day && x.status !== 'batal' ? s + x.budget : s), 0))}
                 </span>
               </div>
               <div className="space-y-1.5">
@@ -318,17 +222,21 @@ export function KegiatanList({
         <KegiatanForm initial={editing} today={today} tempat={tempat} onDone={() => setFormOpen(false)} />
       </Sheet>
 
-      <Sheet open={confirm?.kind === 'done'} title="Yakin sudah terlaksana?" onClose={() => setConfirm(null)}>
+      <Sheet open={confirm?.kind === 'done'} title="Tandai kegiatan" onClose={() => setConfirm(null)}>
         {confirm?.kind === 'done' && (
-          <DoneBody
+          <SelesaiForm
             item={confirm.item}
             tempat={tempat}
             dompet={dompet}
             onCancel={() => setConfirm(null)}
-            onConfirm={(tempatId, pengeluaran) => {
+            onConfirm={(h) => {
               const id = confirm.item.id
               setConfirm(null)
-              track(markTerlaksana(id, tempatId, pengeluaran), 'Pindah ke Histori', 'Memproses...')
+              track(
+                h.batal ? batalKegiatan(id, h.catatan) : markTerlaksana(id, h.tempatId, h.pengeluaran, h.penilaian),
+                'Pindah ke Histori',
+                'Memproses...',
+              )
             }}
           />
         )}

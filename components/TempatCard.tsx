@@ -2,6 +2,7 @@
 
 import { CalendarPlus, ExternalLink, ImageIcon, Pencil, Trash2 } from 'lucide-react'
 import { mapsUrl } from '@/lib/geo'
+import { rataRata, tulisNilai } from '@/lib/nilai'
 import type { Tempat } from '@/lib/types'
 import { UploadButton } from './Photos'
 
@@ -15,6 +16,7 @@ export function TempatCard({
   onDelete,
   onOpenPhoto,
   onPlan,
+  onUlasan,
 }: {
   tempat: Tempat
   km: number | null
@@ -22,11 +24,15 @@ export function TempatCard({
   onDelete: () => void
   onOpenPhoto: () => void
   onPlan: () => void
+  onUlasan: () => void
 }) {
   const first = t.fotos[0]
   const jam = t.buka && t.tutup ? `Buka ${t.buka} - ${t.tutup}` : 'Jam belum diisi'
   const jarak =
     t.lat === null || t.lng === null ? 'Koordinat belum ada' : km !== null ? `± ${km.toFixed(1)} km dari kamu` : null
+
+  // Rata-rata dari rata-rata tiap kunjungan.
+  const rata = rataRata((t.ulasan ?? []).flatMap((u) => rataRata(Object.values(u.nilai)) ?? []))
 
   return (
     <article className="relative rounded-xl bg-white p-2.5 shadow-sm">
@@ -66,6 +72,12 @@ export function TempatCard({
             {t.kategori} · {t.kota}
           </p>
           <p className="truncate text-xs text-muted">{jam}</p>
+          {!!t.ulasan?.length && (
+            <button type="button" onClick={onUlasan} className="block py-0.5 text-xs font-semibold text-amber-600">
+              {rata !== null ? `★ ${tulisNilai(rata)} · ` : ''}
+              {t.ulasan.length} penilaian ›
+            </button>
+          )}
           {jarak && (
             <p className={`truncate text-xs ${km !== null ? 'font-medium text-upload' : 'text-muted'}`}>{jarak}</p>
           )}

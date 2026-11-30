@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { deleteTempat } from '@/app/actions/tempat'
 import { useLocation } from '@/hooks/useLocation'
 import { KATEGORI, KOTA, TEMPAT_PER_HALAMAN } from '@/lib/constants'
+import { formatTanggal } from '@/lib/format'
 import { haversineKm } from '@/lib/geo'
 import type { Tempat } from '@/lib/types'
 import { useFeedback } from './Feedback'
@@ -48,6 +49,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
   const [urut, setUrut] = useState<Urut>('nama')
   const [urutOpen, setUrutOpen] = useState(false)
   const [rencana, setRencana] = useState<Tempat | null>(null)
+  const [ulasan, setUlasan] = useState<Tempat | null>(null)
 
   // Chip hanya tampil untuk nilai yang punya data; urutan mengikuti daftar tetap.
   const kategoriAda = KATEGORI.filter((k) => items.some((t) => t.kategori === k))
@@ -188,6 +190,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
               onDelete={() => setDeleting(t)}
               onOpenPhoto={() => setViewerId(t.id)}
               onPlan={() => setRencana(t)}
+              onUlasan={() => setUlasan(t)}
             />
           ))}
         </div>
@@ -198,6 +201,23 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
 
       <Sheet open={formOpen} title={editing ? 'Edit Tempat' : 'Tambah Tempat'} onClose={() => setFormOpen(false)}>
         <TempatForm initial={editing} onDone={() => setFormOpen(false)} />
+      </Sheet>
+
+      <Sheet open={ulasan !== null} title={ulasan?.nama ?? ''} onClose={() => setUlasan(null)}>
+        <ul className="space-y-2">
+          {ulasan?.ulasan?.map((u) => (
+            <li key={u.id} className="rounded-xl bg-gray-100 p-3 text-sm">
+              <p className="font-semibold">{formatTanggal(u.tanggal)}</p>
+              {Object.entries(u.nilai).map(([a, n]) => (
+                <p key={a} className="flex justify-between gap-3">
+                  <span className="text-muted">{a}</span>
+                  <span className="text-amber-500">{'★'.repeat(n)}</span>
+                </p>
+              ))}
+              {u.catatan && <p className="mt-1 break-words">{u.catatan}</p>}
+            </li>
+          ))}
+        </ul>
       </Sheet>
 
       <Sheet open={rencana !== null} title="Jadikan Rencana" onClose={() => setRencana(null)}>

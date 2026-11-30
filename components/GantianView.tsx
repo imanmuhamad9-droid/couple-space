@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, Copy, Pencil, Plus, Send, Trash2, Wallet } from 'lucide-react'
+import { ArrowLeft, Copy, Pencil, Send, Trash2, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { bayarGantian, deleteGantian, saveNamaGantian, saveTalang } from '@/app/actions/gantian'
@@ -20,7 +20,7 @@ import {
 import type { Dompet } from '@/lib/types'
 import { useFeedback } from './Feedback'
 import { ConfirmSheet, Sheet } from './Sheet'
-import { Empty, Field, inputCls, PageHeader, Pagination, PickerField, SubmitButton } from './ui'
+import { Empty, Fab, Field, inputCls, PageHeader, Pagination, PickerField, SubmitButton } from './ui'
 
 function Pilihan<T extends string>({
   value,
@@ -483,10 +483,7 @@ export function GantianView({
         <p className="mt-0.5 text-3xl font-bold tabular-nums">{rupiah(Math.abs(saldo))}</p>
       </section>
 
-      <div className="mx-3 mt-3 grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => catat(null)} className="flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold bg-upload text-white">
-          <Plus size={18} /> Catat
-        </button>
+      <div className="mx-3 mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setSheet('bayar')}
@@ -509,7 +506,7 @@ export function GantianView({
 
       <div className="mt-4">
         {items.length === 0 ? (
-          <Empty>Tekan Catat untuk talangan pertama.</Empty>
+          <Empty>Tekan + untuk talangan pertama.</Empty>
         ) : (
           hari.map((tgl) => (
             <section key={tgl} className="mx-3 mb-3">
@@ -538,6 +535,7 @@ export function GantianView({
       </div>
 
       <Pagination page={cur} pages={pages} onChange={setPage} />
+      <Fab label="Catat talangan" onClick={() => catat(null)} />
 
       <Sheet open={sheet === 'catat'} title={editing ? 'Edit Catatan' : 'Catat Talangan'} onClose={() => setSheet(null)}>
         <CatatForm

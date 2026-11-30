@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Handshake, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Handshake, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
 import { deleteDompet, saveDompet, selesaiLiburan, urutkanDompet } from '@/app/actions/dompet'
@@ -16,7 +16,7 @@ import { GrafikMinggu } from './GrafikMinggu'
 import { IkonDompet } from './IkonDompet'
 import { ConfirmSheet, Sheet } from './Sheet'
 import { TransaksiForm } from './TransaksiForm'
-import { Empty, Field, inputCls, PageHeader, Pagination, SearchBox, SubmitButton } from './ui'
+import { Empty, Fab, Field, inputCls, PageHeader, Pagination, SearchBox, SubmitButton } from './ui'
 
 const SEMUA = 'semua'
 const TAMBAH = 'tambah'
@@ -521,16 +521,6 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
             setPage(0)
           }}
           placeholder="Cari transaksi..."
-          left={
-            <button
-              type="button"
-              onClick={() => bukaForm(null)}
-              aria-label="Tambah transaksi"
-              className="flex h-11 shrink-0 items-center gap-1 rounded-xl bg-upload px-4 text-sm font-semibold text-white active:scale-[0.99]"
-            >
-              <Plus size={18} /> Tambah
-            </button>
-          }
         />
       </div>
 
@@ -578,6 +568,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
       )}
 
       <Pagination page={cur} pages={pages} onChange={setPage} />
+      <Fab label="Tambah transaksi" onClick={() => bukaForm(null)} />
 
       <Sheet
         open={grafik !== null}
