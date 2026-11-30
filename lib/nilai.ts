@@ -37,3 +37,8 @@ export function ubahCatatan(catatan: string, kata: string): string {
   const hasil = baru.join(', ')
   return hasil.length > 500 ? catatan : hasil
 }
+
+/** Gradasi bintang: 1 merah, makin tinggi makin hangat, 5 emas. */
+const WARNA_BINTANG = ['#dc2626', '#ea580c', '#f97316', '#e8930c', '#d4a017']
+
+export const warnaBintang = (n: number) => WARNA_BINTANG[Math.min(5, Math.max(1, Math.round(n))) - 1]

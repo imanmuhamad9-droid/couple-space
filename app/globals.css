@@ -137,7 +137,7 @@ label[data-salah]::after {
 /* Bintang penilaian: menyala berurutan dari kiri, lalu percikan kecil (lihat components/Bintang.tsx). */
 .bintang-nyala {
   display: block;
-  filter: drop-shadow(0 0 4px rgb(251 191 36 / 0.7));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 65%, transparent));
   animation: bintang-muncul 0.35s ease-out both;
 }
 .bintang-kilau {
@@ -146,7 +146,6 @@ label[data-salah]::after {
   right: -6px;
   font-size: 13px;
   line-height: 1;
-  color: #f59e0b;
   pointer-events: none;
   opacity: 0;
   animation: bintang-percik 0.6s ease-out both;

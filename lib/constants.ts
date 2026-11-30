@@ -67,7 +67,7 @@ export const KETERANGAN = {
   ],
   database: [
     'Daftar tempat favoritmu. Tombol "Filter": urutan, bintang minimal, sudah atau belum dikunjungi, kategori, dan kota.',
-    '★ di kartu = rata-rata penilaianmu. Tekan untuk melihat bintang dan catatan tiap kunjungan.',
+    '★ di sebelah nama tempat = rata-rata penilaianmu (merah = rendah, emas = 5). Tekan kartu untuk melihat data, bintang, dan catatan tiap kunjungan.',
     'Tekan "Jadikan rencana" untuk membuat rencana ke tempat itu; lokasinya sudah terisi.',
     'Tekan tombol lokasi untuk menghitung jarak tiap tempat dari posisimu.',
     'Tekan "Buka di Maps" untuk langsung membuka lokasi di Google Maps.',

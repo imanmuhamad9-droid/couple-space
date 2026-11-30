@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { angka } from '@/lib/format'
-import { aspekUntuk, rataRata, tulisNilai, type Nilai } from '@/lib/nilai'
+import { aspekUntuk, rataRata, tulisNilai, warnaBintang, type Nilai } from '@/lib/nilai'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
 import { Bintang } from './Bintang'
 import { KotakCatatan } from './KotakCatatan'
@@ -101,7 +101,7 @@ export function SelesaiForm({
           <div className="rounded-2xl border border-line p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">Penilaian tempat</p>
-              {rata !== null && <p className="text-sm font-semibold text-amber-600">Rata-rata {tulisNilai(rata)}</p>}
+              {rata !== null && <p className="text-sm font-semibold" style={{ color: warnaBintang(rata) }}>Rata-rata {tulisNilai(rata)}</p>}
             </div>
             {aspek.map((a) => (
               <Bintang key={a} label={a} value={bintang[a] ?? 0} onChange={(n) => setBintang((b) => ({ ...b, [a]: n }))} />

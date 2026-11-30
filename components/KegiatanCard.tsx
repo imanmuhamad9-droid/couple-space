@@ -4,8 +4,9 @@ import { Check, ChevronRight, ExternalLink, MapPin, Paperclip, Pencil, Trash2 } 
 import type { CSSProperties, HTMLAttributes } from 'react'
 import { isHttpLink } from '@/lib/geo'
 import { rupiah } from '@/lib/format'
-import { rataRata, tulisNilai } from '@/lib/nilai'
+import { rataRata } from '@/lib/nilai'
 import type { Kegiatan } from '@/lib/types'
+import { NilaiBintang } from './NilaiBintang'
 import { UploadButton } from './Photos'
 
 type Props = {
@@ -83,10 +84,22 @@ export function KegiatanCard({
         </span>
         <h3
           className={`min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug ${
-            done ? 'text-done' : batal ? 'text-del line-through' : ''
+            done ? 'text-done' : batal ? 'text-del' : ''
           }`}
         >
-          {item.kegiatan}
+          {mode === 'histori' ? (
+            <button type="button" onClick={onOpenDetail} className={`text-left ${batal ? 'line-through' : ''}`}>
+              {item.kegiatan}
+            </button>
+          ) : (
+            item.kegiatan
+          )}
+          {rata !== null && <NilaiBintang nilai={rata} terang={berwarna} />}
+          {mode === 'histori' && item.fotos.length > 0 && (
+            <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-[11px] font-medium text-muted">
+              <Paperclip size={12} /> {item.fotos.length}
+            </span>
+          )}
         </h3>
         {active && !terlewat && (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
@@ -107,7 +120,7 @@ export function KegiatanCard({
         )}
       </div>
 
-      {(textLokasi || rata !== null || (item.budget > 0 && !batal)) && (
+      {(textLokasi || (item.budget > 0 && !batal)) && (
         <p className={`mt-1 flex items-center gap-1 text-xs ${berwarna ? 'text-white/90' : 'text-muted'}`}>
           {textLokasi && (
             <>
@@ -115,10 +128,7 @@ export function KegiatanCard({
               <span className="truncate">{item.lokasi}</span>
             </>
           )}
-          {rata !== null && (
-            <span className={`shrink-0 font-semibold ${berwarna ? '' : 'text-amber-600'}`}>★ {tulisNilai(rata)}</span>
-          )}
-          {(textLokasi || rata !== null) && item.budget > 0 && !batal && <span aria-hidden="true">·</span>}
+          {textLokasi && item.budget > 0 && !batal && <span aria-hidden="true">·</span>}
           {item.budget > 0 && !batal && <span className="shrink-0">{rupiah(item.budget)}</span>}
         </p>
       )}
@@ -170,7 +180,7 @@ export function KegiatanCard({
         </div>
       </div>
 
-      {(item.fotos.length > 0 || mode === 'histori') && (
+      {mode === 'rencana' && item.fotos.length > 0 && (
         <button
           type="button"
           onClick={onOpenDetail}
@@ -179,7 +189,7 @@ export function KegiatanCard({
           }`}
         >
           <span className="flex items-center gap-1.5">
-            <Paperclip size={14} /> {item.fotos.length ? `${item.fotos.length} lampiran` : 'Keterangan'}
+            <Paperclip size={14} /> {item.fotos.length} lampiran
           </span>
           <span className="flex items-center gap-0.5 opacity-70">
             Lihat detail <ChevronRight size={14} />

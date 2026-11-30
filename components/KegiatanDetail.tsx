@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, Paperclip, Wallet } from 'lucide-react'
 import { isHttpLink } from '@/lib/geo'
 import { formatTanggal, rupiah } from '@/lib/format'
 import type { Kegiatan } from '@/lib/types'
+import { BarisAspek } from './NilaiBintang'
 import { PdfList, PhotoGrid } from './Photos'
 
 /** Isi popup detail kegiatan: info acara, lalu semua lampirannya (foto dan PDF). */
@@ -68,12 +69,7 @@ export function KegiatanDetail({
 
       {(item.catatan || item.nilai) && (
         <div className="rounded-xl bg-gray-100 p-3 text-sm">
-          {Object.entries(item.nilai ?? {}).map(([a, n]) => (
-            <p key={a} className="flex justify-between gap-3">
-              <span className="text-muted">{a}</span>
-              <span className="text-amber-500">{'★'.repeat(n)}</span>
-            </p>
-          ))}
+          <BarisAspek nilai={item.nilai ?? {}} />
           {item.catatan && <p className="break-words">{item.catatan}</p>}
         </div>
       )}

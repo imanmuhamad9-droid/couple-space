@@ -12,6 +12,7 @@ import { nilaiTempat } from '@/lib/nilai'
 import type { Tempat } from '@/lib/types'
 import { useFeedback } from './Feedback'
 import { KegiatanForm } from './KegiatanForm'
+import { BarisAspek } from './NilaiBintang'
 import { PhotoViewer } from './Photos'
 import { ConfirmSheet, Sheet } from './Sheet'
 import { TempatCard } from './TempatCard'
@@ -247,20 +248,25 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
       </Sheet>
 
       <Sheet open={ulasan !== null} title={ulasan?.nama ?? ''} onClose={() => setUlasan(null)}>
-        <ul className="space-y-2">
-          {ulasan?.ulasan?.map((u) => (
-            <li key={u.id} className="rounded-xl bg-gray-100 p-3 text-sm">
-              <p className="font-semibold">{formatTanggal(u.tanggal)}</p>
-              {Object.entries(u.nilai).map(([a, n]) => (
-                <p key={a} className="flex justify-between gap-3">
-                  <span className="text-muted">{a}</span>
-                  <span className="text-amber-500">{'★'.repeat(n)}</span>
-                </p>
+        {ulasan && (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted">
+              {ulasan.kategori} · {ulasan.kota}
+              {ulasan.buka && ulasan.tutup ? ` · Buka ${ulasan.buka} - ${ulasan.tutup}` : ''}
+              {ulasan.kunjungan > 0 ? ` · ${ulasan.kunjungan}× dikunjungi` : ' · belum dikunjungi'}
+            </p>
+            {!ulasan.ulasan?.length && <p className="text-muted">Belum ada penilaian.</p>}
+            <ul className="space-y-2">
+              {ulasan.ulasan?.map((u) => (
+                <li key={u.id} className="rounded-xl bg-gray-100 p-3">
+                  <p className="font-semibold">{formatTanggal(u.tanggal)}</p>
+                  <BarisAspek nilai={u.nilai} />
+                  {u.catatan && <p className="mt-1 break-words">{u.catatan}</p>}
+                </li>
               ))}
-              {u.catatan && <p className="mt-1 break-words">{u.catatan}</p>}
-            </li>
-          ))}
-        </ul>
+            </ul>
+          </div>
+        )}
       </Sheet>
 
       <Sheet open={rencana !== null} title="Jadikan Rencana" onClose={() => setRencana(null)}>

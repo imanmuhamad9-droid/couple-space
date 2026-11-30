@@ -2,6 +2,7 @@
 
 import { Star } from 'lucide-react'
 import { useRef, type PointerEvent } from 'react'
+import { warnaBintang } from '@/lib/nilai'
 
 /**
  * Lima bintang: tekan salah satu, atau geser jari ke kanan/kiri. Tekan nilai yang sama sekali lagi untuk
@@ -22,6 +23,7 @@ export function Bintang({ label, value, onChange }: { label: string; value: numb
       <div
         data-pilihan
         className="flex shrink-0 touch-pan-y select-none"
+        style={{ color: warnaBintang(value) }}
         onPointerDown={(e) => {
           mulai.current = { x: e.clientX, geser: false }
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -54,7 +56,7 @@ export function Bintang({ label, value, onChange }: { label: string; value: numb
           >
             {n <= value ? (
               <span className="relative">
-                <Star size={24} className="bintang-nyala fill-amber-400 text-amber-400" style={{ animationDelay: `${(n - 1) * 90}ms` }} />
+                <Star size={24} className="bintang-nyala fill-current" style={{ animationDelay: `${(n - 1) * 90}ms` }} />
                 <span aria-hidden="true" className="bintang-kilau" style={{ animationDelay: `${(n - 1) * 90 + 120}ms` }}>
                   ✦
                 </span>

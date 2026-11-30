@@ -2,8 +2,9 @@
 
 import { CalendarPlus, ExternalLink, ImageIcon, Pencil, Trash2 } from 'lucide-react'
 import { mapsUrl } from '@/lib/geo'
-import { nilaiTempat, tulisNilai } from '@/lib/nilai'
+import { nilaiTempat } from '@/lib/nilai'
 import type { Tempat } from '@/lib/types'
+import { NilaiBintang } from './NilaiBintang'
 import { UploadButton } from './Photos'
 
 const icon = 'grid size-9 place-items-center rounded-full'
@@ -34,7 +35,13 @@ export function TempatCard({
   const rata = nilaiTempat(t.ulasan)
 
   return (
-    <article className="relative rounded-xl bg-white p-2.5 shadow-sm">
+    <article
+      // Tekan kartunya untuk melihat data dan penilaian; tombol dan tautan di dalamnya tetap jalan sendiri.
+      onClick={(e) => {
+        if (!(e.target as Element).closest('button, a, input, label, [role="dialog"]')) onUlasan()
+      }}
+      className="relative cursor-pointer rounded-xl bg-white p-2.5 shadow-sm"
+    >
       <span
         title={t.kunjungan > 0 ? `Dikunjungi ${t.kunjungan} kali` : 'Belum dikunjungi'}
         aria-label={t.kunjungan > 0 ? `Dikunjungi ${t.kunjungan} kali` : 'Belum dikunjungi'}
@@ -66,17 +73,16 @@ export function TempatCard({
         </button>
 
         <div className="min-w-0 flex-1">
-          <h3 className="break-words pr-9 text-[15px] font-semibold leading-snug">{t.nama}</h3>
+          <h3 className="break-words pr-9 text-[15px] font-semibold leading-snug">
+            <button type="button" onClick={onUlasan} className="text-left">
+              {t.nama}
+            </button>
+            {rata !== null && <NilaiBintang nilai={rata} />}
+          </h3>
           <p className="truncate text-xs text-muted">
             {t.kategori} · {t.kota}
           </p>
           <p className="truncate text-xs text-muted">{jam}</p>
-          {!!t.ulasan?.length && (
-            <button type="button" onClick={onUlasan} className="block py-0.5 text-xs font-semibold text-amber-600">
-              {rata !== null ? `★ ${tulisNilai(rata)} · ` : ''}
-              {t.ulasan.length} penilaian ›
-            </button>
-          )}
           {jarak && (
             <p className={`truncate text-xs ${km !== null ? 'font-medium text-upload' : 'text-muted'}`}>{jarak}</p>
           )}
