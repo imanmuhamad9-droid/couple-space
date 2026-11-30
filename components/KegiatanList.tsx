@@ -1,11 +1,13 @@
 'use client'
 
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { batalKegiatan, deleteKegiatan, markTerlaksana, reorderKegiatan } from '@/app/actions/kegiatan'
 import { useDragReorder } from '@/hooks/useDragReorder'
 import { useMinute } from '@/hooks/useMinute'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
-import { formatTanggal, formatTanggalHariRingkas, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
+import { formatBulan, formatTanggal, formatTanggalHariRingkas, geserBulan, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
 import { mapsUrl } from '@/lib/geo'
 import { kegiatanBerlangsung, moveItem, sudahTerlewat } from '@/lib/schedule'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
@@ -21,6 +23,64 @@ import { Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
 
 type Mode = 'rencana' | 'histori'
 type Override = { tanggal: string; jam: string }
+
+/** Histori dimuat per bulan. Pencarian hanya mencakup yang dimuat, jadi saat mencari ada tautan ke semua bulan. */
+function PilihBulan({
+  aktif,
+  awal,
+  akhir,
+  mencari,
+  onPindah,
+}: {
+  aktif: string | null
+  awal: string
+  akhir: string
+  mencari: boolean
+  onPindah: () => void
+}) {
+  const tombol = 'grid size-11 place-items-center rounded-full bg-white shadow-sm'
+  const tautan = 'text-sm font-semibold text-upload'
+  const ke = (b: string) => ({ href: `/histori?bulan=${b}`, replace: true, scroll: false, onClick: onPindah })
+
+  if (!aktif) {
+    return (
+      <p className="mb-3 flex justify-between gap-3 px-4 text-sm text-muted">
+        Menampilkan semua bulan
+        <Link {...ke(akhir)} className={tautan}>
+          Per bulan
+        </Link>
+      </p>
+    )
+  }
+  const panah = (n: -1 | 1, boleh: boolean) => {
+    const Icon = n < 0 ? ChevronLeft : ChevronRight
+    return boleh ? (
+      <Link {...ke(geserBulan(aktif, n))} aria-label={n < 0 ? 'Bulan sebelumnya' : 'Bulan berikutnya'} className={tombol}>
+        <Icon size={18} />
+      </Link>
+    ) : (
+      <span className={`${tombol} opacity-30`}>
+        <Icon size={18} />
+      </span>
+    )
+  }
+  return (
+    <div className="mb-3 px-4">
+      <div className="flex items-center justify-between">
+        {panah(-1, aktif > awal)}
+        <p className="text-sm font-semibold">{formatBulan(aktif)}</p>
+        {panah(1, aktif < akhir)}
+      </div>
+      {mencari && (
+        <p className="mt-2 text-center">
+          <Link {...ke('semua')} className={tautan}>
+            Cari di semua bulan
+          </Link>
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** "2 terlaksana · 1 batal · Rp 50.000" untuk judul satu hari di Histori. Yang batal tidak dihitung uangnya. */
 function ringkasanHari(items: Kegiatan[]) {
@@ -52,6 +112,7 @@ export function KegiatanList({
   tempat,
   dompet = [],
   selesaiHariIni = [],
+  bulan,
 }: {
   mode: Mode
   items: Kegiatan[]
@@ -61,6 +122,8 @@ export function KegiatanList({
   dompet?: Dompet[]
   /** Hanya Rencana: jam kegiatan hari ini yang sudah diceklis. */
   selesaiHariIni?: string[]
+  /** Hanya Histori: bulan yang dimuat (null = semua) serta bulan tertua dan terbaru yang ada isinya. */
+  bulan?: { aktif: string | null; awal: string; akhir: string }
 }) {
   const { track } = useFeedback()
   const [q, setQ] = useState('')
@@ -163,12 +226,16 @@ export function KegiatanList({
         placeholder="Cari kegiatan, lokasi, tanggal..."
       />
 
+      {bulan && <PilihBulan {...bulan} mencari={words.length > 0} onPindah={() => setPage(0)} />}
+
       {filtered.length === 0 ? (
         <Empty>
           {items.length === 0
             ? mode === 'rencana'
               ? 'Belum ada rencana. Tekan + untuk menambah.'
-              : 'Belum ada kegiatan yang terlaksana.'
+              : bulan?.aktif
+                ? 'Tidak ada kegiatan di bulan ini.'
+                : 'Belum ada kegiatan yang terlaksana.'
             : 'Tidak ada yang cocok dengan pencarianmu.'}
         </Empty>
       ) : (

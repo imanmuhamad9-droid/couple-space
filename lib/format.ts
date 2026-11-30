@@ -51,6 +51,16 @@ export function formatTanggalHariRingkas(iso: string): string {
   }).format(asUtc(iso))
 }
 
+/** Bulan YYYY-MM digeser `n` bulan. */
+export function geserBulan(bulan: string, n: number): string {
+  return new Date(Date.UTC(Number(bulan.slice(0, 4)), Number(bulan.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 7)
+}
+
+/** "November 2026" dari YYYY-MM. */
+export function formatBulan(bulan: string): string {
+  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(asUtc(`${bulan}-01`))
+}
+
 /** "24 Nov" */
 export function formatTanggalSingkat(iso: string): string {
   return new Intl.DateTimeFormat('id-ID', {

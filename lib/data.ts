@@ -1,7 +1,7 @@
 import type { Gantian } from './gantian'
 // Pembacaan data (server only). Bukan Server Action, jadi tidak jadi endpoint.
 import { FOTO_BUCKET, FOTO_URL_TTL } from './constants'
-import { hhmm } from './format'
+import { geserBulan, hhmm } from './format'
 import { semuaBaris } from './semua-baris'
 import { admin } from './supabase-admin'
 import type { Dompet, FotoItem, Kegiatan, Status, Tempat, TempatRingkas, Transaksi, Ulasan } from './types'
@@ -48,14 +48,33 @@ async function kunjunganPerTempat(): Promise<Map<string, number>> {
   return counts
 }
 
-/** 'terlaksana' = isi Histori, termasuk yang batal. */
-export async function listKegiatan(status: 'rencana' | 'terlaksana'): Promise<Kegiatan[]> {
+/** Bulan (YYYY-MM) tertua dan terbaru yang ada isinya di Histori. null = Histori masih kosong. */
+export async function rentangHistori(): Promise<{ awal: string; akhir: string } | null> {
+  const ujung = async (ascending: boolean) => {
+    const res = await admin()
+      .from('kegiatan')
+      .select('tanggal')
+      .in('status', ['terlaksana', 'batal'])
+      .order('tanggal', { ascending })
+      .limit(1)
+    if (res.error) throw new Error(res.error.message)
+    return (res.data?.[0]?.tanggal as string | undefined)?.slice(0, 7)
+  }
+  const [awal, akhir] = await Promise.all([ujung(true), ujung(false)])
+  return awal && akhir ? { awal, akhir } : null
+}
+
+/** 'terlaksana' = isi Histori, termasuk yang batal. `bulan` (YYYY-MM) = hanya bulan itu. */
+export async function listKegiatan(status: 'rencana' | 'terlaksana', bulan?: string): Promise<Kegiatan[]> {
+  const batas = bulan ? [`${bulan}-01`, `${geserBulan(bulan, 1)}-01`] : ['0001-01-01', '9999-12-31']
   // Foto ikut dalam satu query (relasi foto.kegiatan_id), jadi tidak ada query kedua.
   const res = await semuaBaris((a, b) =>
     admin()
       .from('kegiatan')
       .select('*, foto(*)')
       .in('status', status === 'rencana' ? ['rencana'] : ['terlaksana', 'batal'])
+      .gte('tanggal', batas[0])
+      .lt('tanggal', batas[1])
       .order('tanggal', { ascending: true })
       .order('jam', { ascending: true })
       .order('id')

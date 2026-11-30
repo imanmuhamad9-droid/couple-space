@@ -10,7 +10,8 @@ export type Resolved = {
 }
 
 const SHORT_HOSTS = new Set(['maps.app.goo.gl', 'goo.gl', 'share.google'])
-const isGoogleHost = (h: string) => /(^|\.)google\.[a-z.]+$/.test(h)
+// Daftar tetap: pola bebas seperti "google.*" juga meloloskan www.google.evil.com.
+const isGoogleHost = (h: string) => /(^|\.)google\.(com|co\.id)$/.test(h)
 
 // Google kadang menjawab klien tanpa identitas browser dengan halaman lain.
 const HEADERS = {

@@ -43,6 +43,18 @@ describe('resolveCoords', () => {
     expect(calls.every((c) => c.includes('nominatim'))).toBe(true) // evil.example.com tidak pernah diakses
   })
 
+  it('domain yang hanya mirip Google tidak pernah dibuka', async () => {
+    const calls: string[] = []
+    mockFetch((u) => {
+      calls.push(u)
+      return Response.json([])
+    })
+    for (const link of ['https://www.google.evil.com/x', 'https://google.co.id.evil.com/x', 'https://evilgoogle.com/x']) {
+      await resolveCoords(link, 'Foo', 'Bandung')
+    }
+    expect(calls.every((c) => c.includes('nominatim'))).toBe(true)
+  })
+
   it('gagal semua: alasan dikembalikan', async () => {
     mockFetch((u) => (u.includes('nominatim') ? Response.json([]) : new Response('', { status: 429 })))
     const r = await resolveCoords('https://maps.app.goo.gl/abc', 'Tidak ada', 'Bandung')

@@ -57,6 +57,7 @@ export const KETERANGAN = {
   ],
   histori: [
     'Tekan kartu untuk melihat keterangan, bintang, catatan, dan lampirannya.',
+    'Ditampilkan per bulan. Untuk mencari di bulan lain, ketik lalu tekan "Cari di semua bulan".',
     'Pilihan siap pakai di bawah kotak catatan bisa ditekan lebih dari satu; hasilnya dipisah koma.',
     'Bintang dan catatan bisa diperbaiki lewat "Ubah penilaian" di keterangan.',
     'Terbaru di atas. Judul hijau = terlaksana, merah dicoret = batal. Yang batal tidak dihitung kunjungan maupun total uang.',
