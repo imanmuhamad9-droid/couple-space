@@ -22,6 +22,12 @@ import { Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
 type Mode = 'rencana' | 'histori'
 type Override = { tanggal: string; jam: string }
 
+/** "2 terlaksana · 1 batal · Rp 50.000" untuk judul satu hari di Histori. Yang batal tidak dihitung uangnya. */
+function ringkasanHari(items: Kegiatan[]) {
+  const jadi = items.filter((k) => k.status !== 'batal')
+  return `${jadi.length} terlaksana · ${items.length - jadi.length} batal · ${rupiah(jadi.reduce((s, k) => s + k.budget, 0))}`
+}
+
 function haystack(k: Kegiatan) {
   return [
     k.tanggal,
@@ -180,10 +186,10 @@ export function KegiatanList({
               <div className="mb-1 flex items-center justify-between gap-2 px-1 text-xs font-semibold">
                 <h2 className="min-w-0 text-muted">{formatTanggal(day)}</h2>
                 {/* Dihitung dari semua kegiatan hari itu, bukan hanya yang tampil di halaman ini. */}
-                <span className="shrink-0 rounded-full bg-gray-200 px-2 py-0.5">
+                <span className="shrink-0 font-normal tabular-nums text-muted">
                   {mode === 'rencana'
                     ? `${merged.filter((x) => x.tanggal === day).length} rencana`
-                    : rupiah(merged.reduce((s, x) => (x.tanggal === day && x.status !== 'batal' ? s + x.budget : s), 0))}
+                    : ringkasanHari(merged.filter((x) => x.tanggal === day))}
                 </span>
               </div>
               <div className="space-y-1.5">
