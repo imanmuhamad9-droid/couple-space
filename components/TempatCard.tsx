@@ -2,7 +2,7 @@
 
 import { CalendarPlus, ExternalLink, ImageIcon, Pencil, Trash2 } from 'lucide-react'
 import { mapsUrl } from '@/lib/geo'
-import { rataRata, tulisNilai } from '@/lib/nilai'
+import { nilaiTempat, tulisNilai } from '@/lib/nilai'
 import type { Tempat } from '@/lib/types'
 import { UploadButton } from './Photos'
 
@@ -31,8 +31,7 @@ export function TempatCard({
   const jarak =
     t.lat === null || t.lng === null ? 'Koordinat belum ada' : km !== null ? `± ${km.toFixed(1)} km dari kamu` : null
 
-  // Rata-rata dari rata-rata tiap kunjungan.
-  const rata = rataRata((t.ulasan ?? []).flatMap((u) => rataRata(Object.values(u.nilai)) ?? []))
+  const rata = nilaiTempat(t.ulasan)
 
   return (
     <article className="relative rounded-xl bg-white p-2.5 shadow-sm">

@@ -11,11 +11,14 @@ export function KegiatanDetail({
   item,
   mapsHref,
   onOpenPhoto,
+  onUbahPenilaian,
 }: {
   item: Kegiatan
   /** Tautan Maps jika lokasi dipilih dari Database. */
   mapsHref?: string
   onOpenPhoto: (index: number) => void
+  /** Hanya Histori. */
+  onUbahPenilaian?: () => void
 }) {
   const done = item.status === 'terlaksana'
   const row = 'flex items-start gap-2.5 text-sm'
@@ -73,6 +76,12 @@ export function KegiatanDetail({
           ))}
           {item.catatan && <p className="break-words">{item.catatan}</p>}
         </div>
+      )}
+
+      {onUbahPenilaian && (
+        <button type="button" onClick={onUbahPenilaian} className="h-11 w-full rounded-xl bg-edit/10 text-sm font-semibold text-edit">
+          {item.status === 'batal' ? 'Ubah catatan' : 'Ubah penilaian'}
+        </button>
       )}
 
       <div>

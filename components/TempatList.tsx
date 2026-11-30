@@ -1,13 +1,14 @@
 'use client'
 
-import { ArrowUpDown, Check, LocateFixed, Map as MapIcon } from 'lucide-react'
+import { LocateFixed, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { deleteTempat } from '@/app/actions/tempat'
 import { useLocation } from '@/hooks/useLocation'
 import { KATEGORI, KOTA, TEMPAT_PER_HALAMAN } from '@/lib/constants'
 import { formatTanggal } from '@/lib/format'
 import { haversineKm } from '@/lib/geo'
+import { nilaiTempat } from '@/lib/nilai'
 import type { Tempat } from '@/lib/types'
 import { useFeedback } from './Feedback'
 import { KegiatanForm } from './KegiatanForm'
@@ -23,14 +24,38 @@ const MapView = dynamic(() => import('./MapView'), {
   loading: () => <div className="fixed inset-0 z-50 grid place-items-center bg-gray-200 text-muted">Memuat peta...</div>,
 })
 
-type Urut = 'nama' | 'baru' | 'dekat' | 'sering'
+type Urut = 'nama' | 'baru' | 'dekat' | 'sering' | 'bintang'
+type Kunjungan = '' | 'sudah' | 'belum'
 
-const URUTAN: { id: Urut; label: string; hint: string }[] = [
-  { id: 'nama', label: 'Nama A-Z', hint: 'Urut abjad' },
-  { id: 'baru', label: 'Baru ditambahkan', hint: 'Yang terakhir kamu tambah di atas' },
-  { id: 'dekat', label: 'Terdekat', hint: 'Dari posisimu sekarang' },
-  { id: 'sering', label: 'Paling sering dikunjungi', hint: 'Berdasarkan hitungan kunjungan' },
+const URUTAN: { id: Urut; label: string }[] = [
+  { id: 'nama', label: 'Nama A-Z' },
+  { id: 'baru', label: 'Terbaru ditambahkan' },
+  { id: 'dekat', label: 'Terdekat' },
+  { id: 'sering', label: 'Paling sering' },
+  { id: 'bintang', label: 'Bintang tertinggi' },
 ]
+
+const BINTANG = [
+  { id: 0, label: 'Semua' },
+  { id: 3, label: '★ 3+' },
+  { id: 4, label: '★ 4+' },
+  { id: 4.5, label: '★ 4,5+' },
+]
+
+const KUNJUNGAN: { id: Kunjungan; label: string }[] = [
+  { id: '', label: 'Semua' },
+  { id: 'sudah', label: 'Sudah dikunjungi' },
+  { id: 'belum', label: 'Belum' },
+]
+
+function Kelompok({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-muted">{judul}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  )
+}
 
 export function TempatList({ items, today }: { items: Tempat[]; today: string }) {
   const { track, toast } = useFeedback()
@@ -47,7 +72,9 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
   const [manualText, setManualText] = useState('')
   const [mapOpen, setMapOpen] = useState(false)
   const [urut, setUrut] = useState<Urut>('nama')
-  const [urutOpen, setUrutOpen] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [bintang, setBintang] = useState(0)
+  const [kunjungan, setKunjungan] = useState<Kunjungan>('')
   const [rencana, setRencana] = useState<Tempat | null>(null)
   const [ulasan, setUlasan] = useState<Tempat | null>(null)
 
@@ -61,6 +88,8 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     const list = items
       .filter((t) => (!kategori || t.kategori === kategori) && (!kota || t.kota === kota))
+      .filter((t) => !kunjungan || (kunjungan === 'sudah') === t.kunjungan > 0)
+      .filter((t) => !bintang || (nilaiTempat(t.ulasan) ?? 0) >= bintang)
       .filter((t) => {
         const h = `${t.nama} ${t.kategori} ${t.kota}`.toLowerCase()
         return words.every((w) => h.includes(w))
@@ -74,10 +103,11 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
       if (urut === 'dekat' && me) return (a.km ?? Infinity) - (b.km ?? Infinity) || byNama(a, b)
       if (urut === 'baru') return b.t.createdAt.localeCompare(a.t.createdAt) || byNama(a, b)
       if (urut === 'sering') return b.t.kunjungan - a.t.kunjungan || byNama(a, b)
+      if (urut === 'bintang') return (nilaiTempat(b.t.ulasan) ?? 0) - (nilaiTempat(a.t.ulasan) ?? 0) || byNama(a, b)
       return byNama(a, b)
     })
     return list
-  }, [items, q, kategori, kota, me, urut])
+  }, [items, q, kategori, kota, kunjungan, bintang, me, urut])
 
   const pages = Math.max(1, Math.ceil(rows.length / TEMPAT_PER_HALAMAN))
   const cur = Math.min(page, pages - 1)
@@ -98,10 +128,30 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
   const reset = () => setPage(0)
 
   async function pilihUrut(u: Urut) {
-    setUrutOpen(false)
     setUrut(u)
     reset()
-    if (u === 'dekat' && !me) await onLocate() // butuh posisi; jika GPS gagal, isian manual terbuka
+    if (u === 'dekat' && !me) {
+      setFilterOpen(false) // GPS gagal membuka isian manual
+      await onLocate()
+    }
+  }
+
+  // Filter yang sedang aktif: jadi hitungan di tombol dan chip yang bisa dibuang.
+  const aktif = [
+    urut !== 'nama' && { label: URUTAN.find((o) => o.id === urut)!.label, buang: () => setUrut('nama') },
+    bintang > 0 && { label: BINTANG.find((o) => o.id === bintang)!.label, buang: () => setBintang(0) },
+    kunjungan !== '' && { label: KUNJUNGAN.find((o) => o.id === kunjungan)!.label, buang: () => setKunjungan('') },
+    kategori !== '' && { label: kategori, buang: () => setKategori('') },
+    kota !== '' && { label: kota, buang: () => setKota('') },
+  ].filter((x) => x !== false)
+
+  function resetFilter() {
+    setUrut('nama')
+    setBintang(0)
+    setKunjungan('')
+    setKategori('')
+    setKota('')
+    reset()
   }
 
   return (
@@ -141,38 +191,31 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
         right={
           <button
             type="button"
-            onClick={() => setUrutOpen(true)}
-            aria-label="Urutkan"
+            onClick={() => setFilterOpen(true)}
             className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium ${
-              urut === 'nama' ? 'border-line bg-white text-muted' : 'border-upload bg-upload/10 text-upload'
+              aktif.length ? 'border-upload bg-upload/10 text-upload' : 'border-line bg-white text-muted'
             }`}
           >
-            <ArrowUpDown size={16} /> Urutkan
+            <SlidersHorizontal size={16} /> Filter{aktif.length ? ` (${aktif.length})` : ''}
           </button>
         }
       />
 
-      {kategoriAda.length > 0 && (
-        <div className="mb-2 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip active={kategori === ''} onClick={() => (setKategori(''), reset())}>
-            Semua
-          </Chip>
-          {kategoriAda.map((k) => (
-            <Chip key={k} active={kategori === k} onClick={() => (setKategori(k), reset())}>
-              {k}
-            </Chip>
-          ))}
-        </div>
-      )}
-      {kotaAda.length > 0 && (
+      {aktif.length > 0 && (
         <div className="mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip active={kota === ''} onClick={() => (setKota(''), reset())}>
-            Semua
-          </Chip>
-          {kotaAda.map((k) => (
-            <Chip key={k} active={kota === k} onClick={() => (setKota(k), reset())}>
-              {k} ({kotaCount.get(k)})
-            </Chip>
+          {aktif.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              onClick={() => {
+                f.buang()
+                reset()
+              }}
+              aria-label={`Buang filter ${f.label}`}
+              className="flex shrink-0 items-center gap-1 rounded-full bg-upload px-3 py-1.5 text-sm font-medium text-white"
+            >
+              {f.label} <X size={14} />
+            </button>
           ))}
         </div>
       )}
@@ -236,27 +279,56 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
         onConfirm={() => deleting && track(deleteTempat(deleting.id), 'Dihapus', 'Menghapus...')}
       />
 
-      <Sheet open={urutOpen} title="Urutkan" onClose={() => setUrutOpen(false)}>
-        <ul className="space-y-1">
-          {URUTAN.map((o) => (
-            <li key={o.id}>
-              <button
-                type="button"
-                onClick={() => pilihUrut(o.id)}
-                aria-pressed={urut === o.id}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left ${
-                  urut === o.id ? 'bg-upload/10' : 'active:bg-gray-100'
-                }`}
-              >
-                <span>
-                  <span className="block font-medium">{o.label}</span>
-                  <span className="block text-xs text-muted">{o.hint}</span>
-                </span>
-                {urut === o.id && <Check size={18} className="text-upload" />}
-              </button>
-            </li>
-          ))}
-        </ul>
+      <Sheet open={filterOpen} title="Filter" onClose={() => setFilterOpen(false)} bebasTutup>
+        <div className="space-y-4">
+          <Kelompok judul="Urutkan">
+            {URUTAN.map((o) => (
+              <Chip key={o.id} active={urut === o.id} onClick={() => pilihUrut(o.id)}>
+                {o.label}
+              </Chip>
+            ))}
+          </Kelompok>
+          <Kelompok judul="Bintang minimal">
+            {BINTANG.map((o) => (
+              <Chip key={o.id} active={bintang === o.id} onClick={() => (setBintang(o.id), reset())}>
+                {o.label}
+              </Chip>
+            ))}
+          </Kelompok>
+          <Kelompok judul="Kunjungan">
+            {KUNJUNGAN.map((o) => (
+              <Chip key={o.id} active={kunjungan === o.id} onClick={() => (setKunjungan(o.id), reset())}>
+                {o.label}
+              </Chip>
+            ))}
+          </Kelompok>
+          {kategoriAda.length > 0 && (
+            <Kelompok judul="Kategori">
+              {['', ...kategoriAda].map((k) => (
+                <Chip key={k} active={kategori === k} onClick={() => (setKategori(k), reset())}>
+                  {k || 'Semua'}
+                </Chip>
+              ))}
+            </Kelompok>
+          )}
+          {kotaAda.length > 0 && (
+            <Kelompok judul="Kota">
+              {['', ...kotaAda].map((k) => (
+                <Chip key={k} active={kota === k} onClick={() => (setKota(k), reset())}>
+                  {k ? `${k} (${kotaCount.get(k)})` : 'Semua'}
+                </Chip>
+              ))}
+            </Kelompok>
+          )}
+          <div className="sticky bottom-0 grid grid-cols-2 gap-3 bg-white pt-2">
+            <button type="button" onClick={resetFilter} className="h-12 rounded-xl bg-gray-100 font-semibold">
+              Reset
+            </button>
+            <button type="button" onClick={() => setFilterOpen(false)} className="h-12 rounded-xl bg-upload font-semibold text-white">
+              Lihat {rows.length} tempat
+            </button>
+          </div>
+        </div>
       </Sheet>
 
       <Sheet open={manualOpen} title="Isi lokasi kamu" onClose={() => setManualOpen(false)}>

@@ -165,6 +165,22 @@ export async function batalKegiatan(idRaw: string, catatanRaw: string) {
   })
 }
 
+/** Satu-satunya yang boleh diperbaiki di Histori: bintang dan catatan. */
+export async function ubahPenilaian(idRaw: string, input: z.input<typeof Penilaian>) {
+  return run(async () => {
+    const id = Id.parse(idRaw)
+    const v = Penilaian.parse(input)
+    const res = await admin()
+      .from('kegiatan')
+      .update({ nilai: Object.keys(v.nilai).length ? v.nilai : null, catatan: v.catatan || null })
+      .eq('id', id)
+      .neq('status', 'rencana')
+    cekMigrasi(res.error)
+    must(res)
+    refresh()
+  })
+}
+
 export async function reorderKegiatan(changes: z.input<typeof ChangesInput>) {
   return run(async () => {
     const parsed = ChangesInput.parse(changes)

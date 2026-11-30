@@ -57,6 +57,7 @@ export const KETERANGAN = {
   ],
   histori: [
     'Tekan kartu untuk melihat keterangan, bintang, catatan, dan lampirannya.',
+    'Bintang dan catatan bisa diperbaiki lewat "Ubah penilaian" di keterangan.',
     'Terbaru di atas. Judul hijau = terlaksana, merah dicoret = batal. Yang batal tidak dihitung kunjungan maupun total uang.',
     'Angka di samping tanggal = total uang hari itu, dari "Habis berapa?" saat ceklis (atau budget rencana kalau dikosongkan).',
     'Kegiatan di Histori tidak bisa diedit atau dihapus.',
@@ -64,7 +65,7 @@ export const KETERANGAN = {
     'Tekan baris "lampiran" untuk melihat detail. Tekan foto untuk memperbesar, tekan PDF untuk membukanya.',
   ],
   database: [
-    'Daftar tempat favoritmu, bisa difilter berdasarkan kategori dan kota.',
+    'Daftar tempat favoritmu. Tombol "Filter": urutan, bintang minimal, sudah atau belum dikunjungi, kategori, dan kota.',
     '★ di kartu = rata-rata penilaianmu. Tekan untuk melihat bintang dan catatan tiap kunjungan.',
     'Tekan "Jadikan rencana" untuk membuat rencana ke tempat itu; lokasinya sudah terisi.',
     'Tekan tombol lokasi untuk menghitung jarak tiap tempat dari posisimu.',
@@ -87,6 +88,7 @@ export const KETERANGAN = {
     'Tekan kartu "Uang masuk" atau "Uang keluar" untuk diagram 7 hari terakhir dompet yang sedang dilihat.',
     'Kotak cari di atas riwayat mencari keterangan, tanggal, atau jumlah di semua periode.',
     'Di semua form, bintang merah = wajib diisi.',
+    'Kalau form sudah diisi, menekan area gelap tidak menutupnya. Tutup dengan tombol ×.',
     'Transaksi yang berasal dari Gantian dikunci di sini: edit atau hapus dari menu Gantian.',
     'Tekan panah di atas untuk melihat periode lain. Tekan satu transaksi untuk edit atau hapus.',
   ],

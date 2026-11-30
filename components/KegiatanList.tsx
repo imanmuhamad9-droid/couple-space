@@ -15,6 +15,7 @@ import { KegiatanDetail } from './KegiatanDetail'
 import { KegiatanForm } from './KegiatanForm'
 import { PhotoViewer } from './Photos'
 import { SelesaiForm } from './SelesaiForm'
+import { UbahPenilaian } from './UbahPenilaian'
 import { ConfirmSheet, Sheet } from './Sheet'
 import { Empty, Fab, PageHeader, Pagination, SearchBox } from './ui'
 
@@ -63,6 +64,7 @@ export function KegiatanList({
   const [confirm, setConfirm] = useState<{ kind: 'done' | 'delete'; item: Kegiatan } | null>(null)
   const [viewer, setViewer] = useState<{ ownerId: string; index: number; back?: boolean } | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [nilaiId, setNilaiId] = useState<string | null>(null)
 
   // Hasil geser ditampilkan langsung (optimistis) sampai data dari server tiba.
   const [lastItems, setLastItems] = useState(items)
@@ -134,6 +136,7 @@ export function KegiatanList({
     k.tempatId && tempatById.has(k.tempatId) ? mapsUrl(tempatById.get(k.tempatId)!) : undefined
   const detail = detailId ? (merged.find((k) => k.id === detailId) ?? null) : null
 
+  const dinilai = nilaiId ? (merged.find((k) => k.id === nilaiId) ?? null) : null
   const viewerFotos = viewer ? (merged.find((k) => k.id === viewer.ownerId)?.fotos ?? []).filter((f) => !f.pdf) : []
   const title = mode === 'rencana' ? 'Rencana' : 'Histori'
 
@@ -255,12 +258,30 @@ export function KegiatanList({
         {detail && (
           <KegiatanDetail
             item={detail}
+            onUbahPenilaian={
+              mode === 'histori'
+                ? () => {
+                    setDetailId(null)
+                    setNilaiId(detail.id)
+                  }
+                : undefined
+            }
             mapsHref={mapsFor(detail)}
             onOpenPhoto={(index) => {
               // Penampil foto layar penuh ada di bawah sheet, jadi sheet ditutup dulu dan dibuka lagi saat penampil ditutup.
               setDetailId(null)
               setViewer({ ownerId: detail.id, index, back: true })
             }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={dinilai !== null} title="Ubah penilaian" onClose={() => setNilaiId(null)}>
+        {dinilai && (
+          <UbahPenilaian
+            item={dinilai}
+            kategori={tempatById.get(dinilai.tempatId ?? '')?.kategori ?? ''}
+            onDone={() => setNilaiId(null)}
           />
         )}
       </Sheet>

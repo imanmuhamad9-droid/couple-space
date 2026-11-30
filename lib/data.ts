@@ -2,6 +2,7 @@ import type { Gantian } from './gantian'
 // Pembacaan data (server only). Bukan Server Action, jadi tidak jadi endpoint.
 import { FOTO_BUCKET, FOTO_URL_TTL } from './constants'
 import { hhmm } from './format'
+import { semuaBaris } from './semua-baris'
 import { admin } from './supabase-admin'
 import type { Dompet, FotoItem, Kegiatan, Status, Tempat, TempatRingkas, Transaksi, Ulasan } from './types'
 
@@ -11,14 +12,16 @@ type FotoRow = { id: string; storage_path: string; created_at: string; mime_type
 async function signedUrls(rows: FotoRow[]): Promise<Map<string, string>> {
   const urls = new Map<string, string>()
   if (rows.length === 0) return urls
-  const { data, error } = await admin()
-    .storage.from(FOTO_BUCKET)
-    .createSignedUrls(
-      rows.map((r) => r.storage_path),
-      FOTO_URL_TTL,
-    )
-  if (error) throw new Error(error.message)
-  for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl)
+  for (let i = 0; i < rows.length; i += 500) {
+    const { data, error } = await admin()
+      .storage.from(FOTO_BUCKET)
+      .createSignedUrls(
+        rows.slice(i, i + 500).map((r) => r.storage_path),
+        FOTO_URL_TTL,
+      )
+    if (error) throw new Error(error.message)
+    for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl)
+  }
   return urls
 }
 
@@ -34,7 +37,9 @@ function toItems(rows: FotoRow[] | null, urls: Map<string, string>): FotoItem[] 
 /** Jumlah kunjungan per tempat = jumlah kegiatan terlaksana yang terhubung ke tempat itu. */
 async function kunjunganPerTempat(): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
-  const res = await admin().from('kegiatan').select('tempat_id').eq('status', 'terlaksana').not('tempat_id', 'is', null)
+  const res = await semuaBaris((a, b) =>
+    admin().from('kegiatan').select('tempat_id').eq('status', 'terlaksana').not('tempat_id', 'is', null).order('id').range(a, b),
+  )
   if (res.error) return counts // kolom tempat_id belum ada (migrasi 0003 belum dijalankan)
   for (const r of res.data ?? []) {
     const id = r.tempat_id as string
@@ -46,12 +51,16 @@ async function kunjunganPerTempat(): Promise<Map<string, number>> {
 /** 'terlaksana' = isi Histori, termasuk yang batal. */
 export async function listKegiatan(status: 'rencana' | 'terlaksana'): Promise<Kegiatan[]> {
   // Foto ikut dalam satu query (relasi foto.kegiatan_id), jadi tidak ada query kedua.
-  const res = await admin()
-    .from('kegiatan')
-    .select('*, foto(*)')
-    .in('status', status === 'rencana' ? ['rencana'] : ['terlaksana', 'batal'])
-    .order('tanggal', { ascending: true })
-    .order('jam', { ascending: true })
+  const res = await semuaBaris((a, b) =>
+    admin()
+      .from('kegiatan')
+      .select('*, foto(*)')
+      .in('status', status === 'rencana' ? ['rencana'] : ['terlaksana', 'batal'])
+      .order('tanggal', { ascending: true })
+      .order('jam', { ascending: true })
+      .order('id')
+      .range(a, b),
+  )
   if (res.error) throw new Error(res.error.message)
 
   const rows = res.data ?? []
@@ -81,12 +90,16 @@ export async function jamSelesai(tanggal: string): Promise<string[]> {
 /** Bintang dan catatan tiap kunjungan, dikelompokkan per tempat. */
 async function ulasanPerTempat(): Promise<Map<string, Ulasan[]>> {
   const hasil = new Map<string, Ulasan[]>()
-  const res = await admin()
-    .from('kegiatan')
-    .select('*')
-    .eq('status', 'terlaksana')
-    .not('tempat_id', 'is', null)
-    .order('tanggal', { ascending: false })
+  const res = await semuaBaris((a, b) =>
+    admin()
+      .from('kegiatan')
+      .select('*')
+      .eq('status', 'terlaksana')
+      .not('tempat_id', 'is', null)
+      .order('tanggal', { ascending: false })
+      .order('id')
+      .range(a, b),
+  )
   if (res.error) return hasil
   for (const r of res.data ?? []) {
     if (!r.nilai && !r.catatan) continue
@@ -99,7 +112,7 @@ async function ulasanPerTempat(): Promise<Map<string, Ulasan[]>> {
 
 export async function listTempat(): Promise<Tempat[]> {
   const [res, kunjungan, ulasan] = await Promise.all([
-    admin().from('tempat').select('*, foto(*)').order('nama', { ascending: true }),
+    semuaBaris((a, b) => admin().from('tempat').select('*, foto(*)').order('nama', { ascending: true }).order('id').range(a, b)),
     kunjunganPerTempat(),
     ulasanPerTempat(),
   ])
@@ -127,7 +140,7 @@ export async function listTempat(): Promise<Tempat[]> {
 /** Daftar tempat tanpa foto: ringan, untuk rekomendasi di form rencana dan tautan Maps di kartu. */
 export async function listTempatRingkas(): Promise<TempatRingkas[]> {
   const [res, kunjungan] = await Promise.all([
-    admin().from('tempat').select('*').order('nama', { ascending: true }),
+    semuaBaris((a, b) => admin().from('tempat').select('*').order('nama', { ascending: true }).order('id').range(a, b)),
     kunjunganPerTempat(),
   ])
   if (res.error) throw new Error(res.error.message)
@@ -145,11 +158,15 @@ export async function listTempatRingkas(): Promise<TempatRingkas[]> {
 
 /** Semua transaksi, terbaru di atas. Datanya kecil, jadi saldo dan periode dihitung di klien. */
 export async function listTransaksi(): Promise<Transaksi[]> {
-  const res = await admin()
-    .from('transaksi')
-    .select('*')
-    .order('tanggal', { ascending: false })
-    .order('created_at', { ascending: false })
+  const res = await semuaBaris((a, b) =>
+    admin()
+      .from('transaksi')
+      .select('*')
+      .order('tanggal', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(a, b),
+  )
   if (res.error) throw new Error(res.error.message)
   return (res.data ?? []).map((r) => ({
     id: r.id,
@@ -187,7 +204,9 @@ export async function listDompet(): Promise<Dompet[]> {
  * null = migrasi 0012 belum dijalankan.
  */
 export async function dompetGantian(): Promise<Record<string, string> | null> {
-  const res = await admin().from('transaksi').select('gantian_id, dompet_id').not('gantian_id', 'is', null)
+  const res = await semuaBaris((a, b) =>
+    admin().from('transaksi').select('gantian_id, dompet_id').not('gantian_id', 'is', null).order('id').range(a, b),
+  )
   if (res.error) {
     if (/gantian_id/.test(res.error.message)) return null
     throw new Error(res.error.message)
@@ -196,8 +215,7 @@ export async function dompetGantian(): Promise<Record<string, string> | null> {
 }
 
 /**
- * Semua catatan gantian (terbaru di atas) dan nama lawannya. Diambil per 1000 baris supaya saldo
- * tidak terpotong batas bawaan Supabase. `siap: false` = migrasi 0009 belum dijalankan.
+ * Semua catatan gantian (terbaru di atas) dan nama lawannya. `siap: false` = migrasi 0009 belum dijalankan.
  */
 export async function listGantian(): Promise<{ siap: boolean; nama: string; items: Gantian[] }> {
   const setting = await admin().from('gantian_setting').select('nama').limit(1)
@@ -205,29 +223,25 @@ export async function listGantian(): Promise<{ siap: boolean; nama: string; item
     if (/gantian/.test(setting.error.message)) return { siap: false, nama: 'Adik', items: [] }
     throw new Error(setting.error.message)
   }
-  const items: Gantian[] = []
-  for (let from = 0; ; from += 1000) {
-    const res = await admin()
+  const res = await semuaBaris((a, b) =>
+    admin()
       .from('gantian')
       .select('*')
       .order('tanggal', { ascending: false })
       .order('created_at', { ascending: false })
       .order('id')
-      .range(from, from + 999)
-    if (res.error) throw new Error(res.error.message)
-    items.push(
-      ...(res.data ?? []).map((r) => ({
-        id: r.id as string,
-        tanggal: r.tanggal as string,
-        jenis: r.jenis as Gantian['jenis'],
-        pelaku: r.pelaku as Gantian['pelaku'],
-        jumlah: Number(r.jumlah),
-        bagi: Boolean(r.bagi),
-        keterangan: r.keterangan as string,
-        rincian: Array.isArray(r.rincian) ? (r.rincian as Gantian['rincian']) : null,
-      })),
-    )
-    if ((res.data?.length ?? 0) < 1000) break
-  }
+      .range(a, b),
+  )
+  if (res.error) throw new Error(res.error.message)
+  const items: Gantian[] = (res.data ?? []).map((r) => ({
+    id: r.id as string,
+    tanggal: r.tanggal as string,
+    jenis: r.jenis as Gantian['jenis'],
+    pelaku: r.pelaku as Gantian['pelaku'],
+    jumlah: Number(r.jumlah),
+    bagi: Boolean(r.bagi),
+    keterangan: r.keterangan as string,
+    rincian: Array.isArray(r.rincian) ? (r.rincian as Gantian['rincian']) : null,
+  }))
   return { siap: true, nama: (setting.data?.[0]?.nama as string | undefined) ?? 'Adik', items }
 }

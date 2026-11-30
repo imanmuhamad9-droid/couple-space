@@ -138,7 +138,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? 'bg-upload text-white' : 'bg-white text-muted shadow-sm'}`}
+      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? 'bg-upload text-white' : 'bg-gray-100 text-muted'}`}
     >
       {children}
     </button>

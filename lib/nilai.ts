@@ -18,5 +18,9 @@ export function rataRata(angka: number[]): number | null {
   return angka.length ? angka.reduce((a, b) => a + b, 0) / angka.length : null
 }
 
+/** Nilai satu tempat: rata-rata dari rata-rata tiap kunjungan. */
+export const nilaiTempat = (ulasan: { nilai: Nilai }[] = []) =>
+  rataRata(ulasan.flatMap((u) => rataRata(Object.values(u.nilai)) ?? []))
+
 /** 4.333 -> "4,3" */
 export const tulisNilai = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
