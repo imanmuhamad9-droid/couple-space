@@ -104,4 +104,10 @@ export const KETERANGAN = {
     'Tekan satu catatan untuk edit atau hapus. Pembayaran hanya bisa dihapus.',
     'Tekan nama di kartu saldo untuk menggantinya.',
   ],
+  cicilan: [
+    'Catat semua cicilan yang punya tenor: kartu kredit, paylater, KTA, dan sejenisnya. Kelompokkan per bank atau merek, isi tiap barangnya, lalu kamu tahu berapa yang harus dibayar bulan ini dan bulan-bulan berikutnya.',
+    'Cicilan sebelum bulan kamu mencatatnya dianggap sudah dibayar. Yang belum dibayar terbawa ke bulan berikutnya.',
+    'Angka bunga, denda, dan minimum adalah perkiraan. Cocokkan dengan tagihan bank.',
+    'Bayar bisa sekalian dicatat sebagai pengeluaran (kewajiban, tidak dihitung ke jatah). Menghapus pembayaran ikut menghapus catatannya di Uang.',
+  ],
 } as const

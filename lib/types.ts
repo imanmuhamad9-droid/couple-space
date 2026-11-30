@@ -80,4 +80,6 @@ export type Transaksi = {
   kewajiban?: boolean
   /** Berasal dari menu Gantian: hanya bisa diubah atau dihapus dari sana. */
   dariGantian?: boolean
+  /** Berasal dari menu Cicilan: hanya bisa diubah atau dihapus dari sana. */
+  dariCicilan?: boolean
 }

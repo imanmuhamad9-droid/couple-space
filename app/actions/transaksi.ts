@@ -19,10 +19,11 @@ const Input = z.object({
   kewajiban: z.boolean().optional(),
 })
 
-/** Transaksi dari Gantian dikunci, supaya catatan di kedua menu tidak berbeda. */
+/** Transaksi dari Gantian dan Cicilan dikunci, supaya catatan di kedua menu tidak berbeda. */
 async function tolakDariGantian(id: string) {
   const ada = must(await admin().from('transaksi').select('*').eq('id', id).limit(1))
   if (ada.data?.[0]?.gantian_id) throw new Error('Transaksi ini dari Gantian. Ubah dari menu Gantian.')
+  if (ada.data?.[0]?.cicilan_bayar_id) throw new Error('Transaksi ini dari Cicilan. Hapus dari menu Cicilan.')
 }
 
 export async function saveTransaksi(input: z.input<typeof Input>) {

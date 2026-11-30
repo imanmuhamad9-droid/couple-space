@@ -43,3 +43,6 @@ next-env.d.ts
 # data pribadi (ekspor Google dan SQL hasil impor)
 /takeout-*
 /supabase/import_*.sql
+
+# Data pribadi untuk diimpor ke Supabase
+supabase/data_*.sql

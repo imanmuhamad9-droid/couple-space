@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Handshake, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, CreditCard, Handshake, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
 import { deleteDompet, saveDompet, selesaiLiburan, urutkanDompet } from '@/app/actions/dompet'
@@ -371,13 +371,18 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
         title="Uang"
         info="uang"
         right={
-          <Link
-            href="/gantian"
-            aria-label="Gantian (saling talangin)"
-            className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
-          >
-            <Handshake size={16} />
-          </Link>
+          <>
+            <Link href="/cicilan" aria-label="Cicilan" className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted">
+              <CreditCard size={18} />
+            </Link>
+            <Link
+              href="/gantian"
+              aria-label="Gantian (saling talangin)"
+              className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
+            >
+              <Handshake size={18} />
+            </Link>
+          </>
         }
       />
 
@@ -641,6 +646,10 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                   <Handshake size={17} /> Ubah dari menu Gantian
                 </Link>
               </div>
+            ) : selected.dariCicilan ? (
+              <Link href="/cicilan" className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gray-100 text-sm font-semibold">
+                <CreditCard size={17} /> Hapus dari menu Cicilan
+              </Link>
             ) : (
             <div className="grid grid-cols-2 gap-3">
               <button

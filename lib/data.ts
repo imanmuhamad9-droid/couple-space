@@ -1,3 +1,4 @@
+import type { Bayar, Bucket, Item, Jenis } from './cicilan'
 import type { Gantian } from './gantian'
 // Pembacaan data (server only). Bukan Server Action, jadi tidak jadi endpoint.
 import { FOTO_BUCKET, FOTO_URL_TTL } from './constants'
@@ -197,6 +198,7 @@ export async function listTransaksi(): Promise<Transaksi[]> {
     liburanSelesai: (r.liburan_selesai as string | null | undefined) ?? null,
     kewajiban: r.kewajiban === true,
     dariGantian: Boolean(r.gantian_id),
+    dariCicilan: Boolean(r.cicilan_bayar_id),
   }))
 }
 
@@ -262,4 +264,60 @@ export async function listGantian(): Promise<{ siap: boolean; nama: string; item
     rincian: Array.isArray(r.rincian) ? (r.rincian as Gantian['rincian']) : null,
   }))
   return { siap: true, nama: (setting.data?.[0]?.nama as string | undefined) ?? 'Adik', items }
+}
+
+/** Semua data menu Cicilan. `siap: false` = migrasi 0015 belum dijalankan. */
+export async function listCicilan(): Promise<{ siap: boolean; buckets: Bucket[]; items: Item[]; bayar: Bayar[] }> {
+  const ambil = (tabel: string, urut: string) =>
+    semuaBaris((a, b) => admin().from(tabel).select('*').order(urut).order('id').range(a, b))
+  const [g, i, p] = await Promise.all([
+    ambil('installment_groups', 'created_at'),
+    ambil('installments', 'created_at'),
+    ambil('installment_payments', 'paid_on'),
+  ])
+  const gagal = g.error ?? i.error ?? p.error
+  if (gagal) {
+    if (/installment/.test(gagal.message)) return { siap: false, buckets: [], items: [], bayar: [] }
+    throw new Error(gagal.message)
+  }
+  return {
+    siap: true,
+    buckets: (g.data ?? []).map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      kind: r.kind as Jenis,
+      dueDay: Number(r.due_day),
+      interestPct: Number(r.interest_pct),
+      minPct: Number(r.min_pct),
+      minFloor: Number(r.min_floor),
+      minWithInstallments: Boolean(r.min_with_installments),
+      lateFeePct: Number(r.late_fee_pct),
+      lateFeeMin: Number(r.late_fee_min),
+      lateFeeMax: Number(r.late_fee_max),
+      statementMonth: (r.statement_month as string | null) ?? null,
+      statementTotal: r.statement_total === null ? null : Number(r.statement_total),
+      minPayment: r.min_payment === null ? null : Number(r.min_payment),
+      payNote: (r.pay_note as string | null) ?? null,
+    })),
+    items: (i.data ?? []).map((r) => ({
+      id: r.id as string,
+      groupId: r.group_id as string,
+      name: r.name as string,
+      principal: Number(r.principal),
+      ratePct: Number(r.rate_pct),
+      tenor: Number(r.tenor),
+      monthlyAmount: Number(r.monthly_amount),
+      startMonth: r.start_month as string,
+      trackFrom: (r.track_from as string | null) ?? null,
+      note: (r.note as string | null) ?? null,
+    })),
+    bayar: (p.data ?? []).map((r) => ({
+      id: r.id as string,
+      groupId: r.group_id as string,
+      month: r.month as string,
+      amount: Number(r.amount),
+      porsiCicilan: Number(r.porsi_cicilan),
+      paidOn: r.paid_on as string,
+    })),
+  }
 }
