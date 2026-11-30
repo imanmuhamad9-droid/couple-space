@@ -16,6 +16,7 @@ import {
   type Bayar,
   type Bucket,
   type Item,
+  type Rutin,
   type Status,
 } from '@/lib/cicilan'
 import { formatBulan, formatBulanRingkas, formatTanggalHariRingkas, formatTanggalRingkas, geserBulan, rupiah } from '@/lib/format'
@@ -64,6 +65,7 @@ export function CicilanView({
   items,
   bayar,
   dompet,
+  rutin,
   today,
 }: {
   siap: boolean
@@ -71,6 +73,8 @@ export function CicilanView({
   items: Item[]
   bayar: Bayar[]
   dompet: Dompet[]
+  /** Dari transaksi bercentang Kewajiban. */
+  rutin: Rutin[]
   today: string
 }) {
   const { track } = useFeedback()
@@ -108,7 +112,7 @@ export function CicilanView({
   if (!siap) {
     return (
       <>
-        <PageHeader title="Cicilan" info="cicilan" right={kembali} />
+        <PageHeader title="Tagihan" info="cicilan" right={kembali} />
         <Empty>Database belum siap. Jalankan supabase/migrations/0015_cicilan.sql di Supabase SQL Editor.</Empty>
       </>
     )
@@ -121,20 +125,23 @@ export function CicilanView({
   }
 
   function daftar() {
+    const depan = geserBulan(bulanIni, 1)
+    const cicilanDepan = total.find((t) => t.bulan === depan)?.total ?? 0
+    const totalRutin = rutin.reduce((s, r) => s + r.jumlah, 0)
+    const sisaIni = total.find((t) => t.bulan === bulanIni)?.total ?? 0
     return (
       <>
         <section className={`mx-4 from-blue-700 to-violet-500 ${gradasi}`}>
-          <p className="text-sm opacity-85">Belum dibayar · {formatBulan(total[0].bulan)}</p>
-          <p className="mt-0.5 text-3xl font-bold tabular-nums">{rupiah(total[0].total)}</p>
+          <p className="text-sm opacity-85">Keluar bulan depan · {formatBulan(depan)}</p>
+          <p className="mt-0.5 text-3xl font-bold tabular-nums">{rupiah(cicilanDepan + totalRutin)}</p>
+          <p className="mt-1.5 text-xs">
+            Cicilan {rupiah(cicilanDepan)} · Rutin {rupiah(totalRutin)}
+          </p>
         </section>
 
-        <div className="mx-4 mt-3 grid grid-cols-2 gap-2">
-          {total.slice(1).map((t) => (
-            <div key={t.bulan} className="min-w-0 rounded-xl bg-white p-3 shadow-sm">
-              <p className="text-xs text-muted">{formatBulan(t.bulan)}</p>
-              <p className="mt-0.5 truncate text-base font-bold tabular-nums">{rupiah(t.total)}</p>
-            </div>
-          ))}
+        <div className="mx-4 mt-3 rounded-xl bg-white p-3 shadow-sm">
+          <p className="text-xs text-muted">Cicilan belum dibayar · {formatBulan(bulanIni)}</p>
+          <p className="mt-0.5 text-base font-bold tabular-nums">{rupiah(sisaIni)}</p>
         </div>
 
         <div className="mx-4 mt-4">
@@ -161,6 +168,27 @@ export function CicilanView({
                 })}
               </div>
             </>
+          )}
+        </div>
+        <div className="mx-4 mt-4">
+          <h2 className={judulBagian}>Rutin · dari centang Kewajiban</h2>
+          {rutin.length === 0 ? (
+            <p className="px-3 text-sm text-muted">Belum ada transaksi Kewajiban bulan ini atau bulan lalu.</p>
+          ) : (
+            <div className={daftarKartu}>
+              {rutin.map((r) => (
+                <div key={r.nama} className="flex items-center justify-between gap-3 px-3 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-medium">{r.nama}</span>
+                    <span className="block text-xs text-muted">
+                      Terakhir {formatTanggalRingkas(r.tanggal)}
+                      {r.sudah && <span className="font-semibold text-done"> · sudah bulan ini</span>}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{rupiah(r.jumlah)}</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
         <Fab label="Tambah kartu atau pinjaman" onClick={() => setFormBucket({ edit: null })} />
@@ -330,7 +358,7 @@ export function CicilanView({
 
   return (
     <>
-      <PageHeader title={aktif ? aktif.name : 'Cicilan'} info="cicilan" right={kembali} />
+      <PageHeader title={aktif ? aktif.name : 'Tagihan'} info="cicilan" right={kembali} />
       {aktif && d ? detail(aktif, d) : daftar()}
 
       <Sheet open={formBucket !== null} title={formBucket?.edit ? `Pengaturan ${formBucket.edit.name}` : 'Tambah Kartu / Pinjaman'} onClose={() => setFormBucket(null)}>

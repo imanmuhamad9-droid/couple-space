@@ -1,5 +1,6 @@
 // Hitungan menu Cicilan (murni, tanpa database). Bulan selalu "YYYY-MM", nominal rupiah bulat.
 import { geserBulan } from './format'
+import type { Transaksi } from './types'
 
 export const JENIS = { cc: 'Kartu kredit', paylater: 'Paylater', kta: 'KTA / pinjaman', other: 'Lainnya' } as const
 export type Jenis = keyof typeof JENIS
@@ -166,4 +167,27 @@ export function totalPerBulan(buckets: Bucket[], items: Item[], bayar: Bayar[], 
     )
     return { bulan, total }
   })
+}
+
+export type Rutin = { nama: string; jumlah: number; tanggal: string; sudah: boolean }
+
+/**
+ * Pengeluaran rutin = transaksi bercentang Kewajiban, dikelompokkan per keterangan, yang muncul bulan ini
+ * atau bulan lalu. Nilainya total bulan terakhir ia muncul. Yang berasal dari menu Cicilan tidak ikut,
+ * supaya tidak terhitung dua kali.
+ */
+export function rutinDari(transaksi: Transaksi[], bulanIni: string): Rutin[] {
+  const lalu = geserBulan(bulanIni, -1)
+  const peta = new Map<string, Rutin>()
+  const terbaruDulu = transaksi
+    .filter((t) => t.jenis === 'keluar' && t.kewajiban && !t.dariCicilan)
+    .filter((t) => t.tanggal.slice(0, 7) === bulanIni || t.tanggal.slice(0, 7) === lalu)
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
+  for (const t of terbaruDulu) {
+    const kunci = t.keterangan.trim().toLowerCase()
+    const ada = peta.get(kunci)
+    if (!ada) peta.set(kunci, { nama: t.keterangan, jumlah: t.jumlah, tanggal: t.tanggal, sudah: t.tanggal.startsWith(bulanIni) })
+    else if (t.tanggal.slice(0, 7) === ada.tanggal.slice(0, 7)) ada.jumlah += t.jumlah
+  }
+  return [...peta.values()].sort((a, b) => b.jumlah - a.jumlah)
 }

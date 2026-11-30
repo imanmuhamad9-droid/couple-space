@@ -1,10 +1,12 @@
 import { CicilanView } from '@/components/CicilanView'
-import { listCicilan, listDompet } from '@/lib/data'
+import { rutinDari } from '@/lib/cicilan'
+import { listCicilan, listDompet, listTransaksi } from '@/lib/data'
 import { todayJakarta } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CicilanPage() {
-  const [data, dompet] = await Promise.all([listCicilan(), listDompet()])
-  return <CicilanView {...data} dompet={dompet} today={todayJakarta()} />
+  const [data, dompet, transaksi] = await Promise.all([listCicilan(), listDompet(), listTransaksi()])
+  const today = todayJakarta()
+  return <CicilanView {...data} dompet={dompet} rutin={rutinDari(transaksi, today.slice(0, 7))} today={today} />
 }
