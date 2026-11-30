@@ -53,7 +53,10 @@ export function SelesaiForm({
   const pilih = (nilai: boolean, label: string, on: string) => (
     <button
       type="button"
-      onClick={() => setBatal(nilai)}
+      onClick={() => {
+        if (nilai !== batal) setCatatan('') // catatan milik pilihan sebelumnya tidak ikut terbawa
+        setBatal(nilai)
+      }}
       aria-pressed={batal === nilai}
       className={`h-11 rounded-xl text-sm font-semibold ${batal === nilai ? on : 'bg-gray-100 text-muted'}`}
     >

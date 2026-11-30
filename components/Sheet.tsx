@@ -21,7 +21,7 @@ export function Sheet({ open, title, onClose, children, bebasTutup }: Props) {
   function tandai(e: SyntheticEvent) {
     if (bebasTutup) return
     // "click" hanya dihitung untuk tombol pilihan (bintang, segmen), bukan sembarang ketukan.
-    if (e.type !== 'click' || (e.target as Element).closest('[aria-pressed]')) terisi.current = true
+    if (e.type !== 'click' || (e.target as Element).closest('[aria-pressed], [data-pilihan]')) terisi.current = true
   }
   function tutupDariLuar() {
     if (!terisi.current) return onClose()
