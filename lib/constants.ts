@@ -108,6 +108,7 @@ export const KETERANGAN = {
     'Catat semua cicilan yang punya tenor: kartu kredit, paylater, KTA, dan sejenisnya. Kelompokkan per bank atau merek, isi tiap barangnya, lalu kamu tahu berapa yang harus dibayar bulan ini dan bulan-bulan berikutnya.',
     'Cicilan sebelum bulan kamu mencatatnya dianggap sudah dibayar. Yang belum dibayar terbawa ke bulan berikutnya.',
     'Angka bunga, denda, dan minimum adalah perkiraan. Cocokkan dengan tagihan bank.',
+    'Sub menu Tagihan: total bulan depan. Centang pos yang mau dihitung; pilihannya tersimpan di perangkat ini saja.',
     'Rutin diambil dari transaksi bercentang Kewajiban bulan ini dan bulan lalu, dikelompokkan per keterangan. Nilainya mengikuti bulan terakhir. Pakai keterangan yang sama tiap bulan, dan hilangkan centangnya kalau bukan rutin.',
     'Bayar bisa sekalian dicatat sebagai pengeluaran (kewajiban, tidak dihitung ke jatah). Menghapus pembayaran ikut menghapus catatannya di Uang.',
   ],
