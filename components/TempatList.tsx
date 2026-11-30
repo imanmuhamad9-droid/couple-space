@@ -166,7 +166,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
               type="button"
               onClick={() => setMapOpen(true)}
               aria-label="Buka peta"
-              className="grid size-8 place-items-center rounded-full bg-gray-200 text-muted"
+              className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
             >
               <MapIcon size={17} />
             </button>
@@ -175,7 +175,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
               onClick={onLocate}
               disabled={locating}
               aria-label="Ambil lokasi saya"
-              className={`grid size-8 place-items-center rounded-full ${me ? 'bg-upload text-white' : 'bg-gray-200 text-muted'} ${locating ? 'animate-pulse' : ''}`}
+              className={`grid size-11 place-items-center rounded-full ${me ? 'bg-upload text-white' : 'bg-gray-200 text-muted'} ${locating ? 'animate-pulse' : ''}`}
             >
               <LocateFixed size={17} />
             </button>
@@ -224,7 +224,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
       {visible.length === 0 ? (
         <Empty>{items.length === 0 ? 'Belum ada tempat. Tekan + untuk menambah.' : 'Tidak ada yang cocok.'}</Empty>
       ) : (
-        <div className="space-y-1.5 px-3">
+        <div className="space-y-2 px-4">
           {visible.map(({ t, km }) => (
             <TempatCard
               key={t.id}
@@ -327,10 +327,10 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
             </Kelompok>
           )}
           <div className="sticky bottom-0 grid grid-cols-2 gap-3 bg-white pt-2">
-            <button type="button" onClick={resetFilter} className="h-12 rounded-xl bg-gray-100 font-semibold">
+            <button type="button" onClick={resetFilter} className="h-11 rounded-xl bg-gray-100 font-semibold">
               Reset
             </button>
-            <button type="button" onClick={() => setFilterOpen(false)} className="h-12 rounded-xl bg-upload font-semibold text-white">
+            <button type="button" onClick={() => setFilterOpen(false)} className="h-11 rounded-xl bg-upload font-semibold text-white">
               Lihat {rows.length} tempat
             </button>
           </div>

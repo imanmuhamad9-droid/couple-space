@@ -53,7 +53,7 @@ export function PdfList({ fotos }: { fotos: FotoItem[] }) {
             type="button"
             onClick={() => setDel(f)}
             aria-label={`Hapus ${f.nama ?? 'PDF'}`}
-            className="grid size-8 shrink-0 place-items-center rounded-full text-del active:bg-white"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-del active:bg-white"
           >
             <Trash2 size={14} />
           </button>
@@ -94,7 +94,7 @@ export function UploadButton({
         type="button"
         aria-label={allowPdf ? 'Upload foto atau PDF' : 'Upload foto'}
         onClick={() => input.current?.click()}
-        className={`grid size-9 place-items-center rounded-full text-white active:scale-95 ${light ? 'bg-white/25' : 'bg-upload'}`}
+        className={`grid size-10 place-items-center rounded-full text-white active:scale-95 ${light ? 'bg-white/25' : 'bg-upload'}`}
       >
         {allowPdf ? <Paperclip size={16} /> : <ImagePlus size={16} />}
       </button>

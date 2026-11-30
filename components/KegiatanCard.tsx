@@ -28,7 +28,7 @@ type Props = {
   onOpenDetail: () => void
 }
 
-const icon = 'grid size-9 place-items-center rounded-full active:scale-95'
+const icon = 'grid size-10 place-items-center rounded-full active:scale-95'
 
 /** Kartu ringkas: baris 1 = jam + judul; baris 2 = lokasi/budget di kiri, tombol ikon di kanan. */
 export function KegiatanCard({
@@ -66,12 +66,12 @@ export function KegiatanCard({
             }
           : dragProps?.onClick
       }
-      className={`rounded-xl px-2.5 py-2 transition-shadow ${
+      className={`px-3 py-2.5 transition-shadow ${
         terlewat
-          ? 'bg-gradient-to-br from-red-700 to-red-500 text-white shadow-md'
-          : active ? 'bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 text-white shadow-md' : 'bg-white shadow-sm'
+          ? 'bg-gradient-to-br from-red-700 to-red-500 text-white'
+          : active ? 'bg-gradient-to-br from-blue-700 via-blue-600 to-sky-400 text-white' : 'bg-white'
       } ${mode === 'rencana' ? 'select-none [-webkit-touch-callout:none]' : ''} ${
-        dragging ? 'relative z-20 scale-[1.02] shadow-2xl' : ''
+        dragging ? 'relative z-20 scale-[1.02] rounded-2xl shadow-2xl' : ''
       }`}
     >
       <div className="flex items-start gap-2">
@@ -83,7 +83,7 @@ export function KegiatanCard({
           {item.jam}
         </span>
         <h3
-          className={`min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug ${
+          className={`min-w-0 flex-1 break-words text-base font-semibold leading-snug ${
             done ? 'text-done' : batal ? 'text-del' : ''
           }`}
         >
@@ -96,25 +96,25 @@ export function KegiatanCard({
           )}
           {rata !== null && <NilaiBintang nilai={rata} terang={berwarna} />}
           {mode === 'histori' && item.fotos.length > 0 && (
-            <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-[11px] font-medium text-muted">
+            <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-xs font-medium text-muted">
               <Paperclip size={12} /> {item.fotos.length}
             </span>
           )}
         </h3>
         {active && !terlewat && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">
             <span className="size-1.5 animate-pulse rounded-full bg-white" />
             Sekarang
           </span>
         )}
         {terlewat && (
-          <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-semibold">Terlewat</span>
+          <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">Terlewat</span>
         )}
         {batal && (
-          <span className="shrink-0 rounded-full bg-del/10 px-2 py-0.5 text-[11px] font-semibold text-del">Batal</span>
+          <span className="shrink-0 rounded-full bg-del/10 px-2 py-0.5 text-xs font-semibold text-del">Batal</span>
         )}
         {done && (
-          <span className="shrink-0 rounded-full bg-done/10 px-2 py-0.5 text-[11px] font-semibold text-done">
+          <span className="shrink-0 rounded-full bg-done/10 px-2 py-0.5 text-xs font-semibold text-done">
             Terlaksana
           </span>
         )}
@@ -133,13 +133,13 @@ export function KegiatanCard({
         </p>
       )}
 
-      <div className="mt-1.5 flex items-center gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
         {mapsLink && (
           <a
             href={mapsLink}
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium ${
+            className={`flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium ${
               berwarna ? 'bg-white/20 text-white' : 'bg-upload/10 text-upload'
             }`}
           >
@@ -147,7 +147,7 @@ export function KegiatanCard({
           </a>
         )}
 
-        <div className="ml-auto flex shrink-0 gap-1.5">
+        <div className="ml-auto flex shrink-0 gap-1">
           <UploadButton kind="kegiatan" ownerId={item.id} light={berwarna} allowPdf />
           {mode === 'rencana' && (
             <>

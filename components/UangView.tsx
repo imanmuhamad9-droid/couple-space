@@ -7,7 +7,7 @@ import { deleteDompet, saveDompet, selesaiLiburan, urutkanDompet } from '@/app/a
 import { deleteTransaksi, setKewajiban } from '@/app/actions/transaksi'
 import { useHorizontalReorder } from '@/hooks/useHorizontalReorder'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
-import { angka as rb, formatTanggal, formatTanggalSingkat, kapitalAwal, nowJakarta, rupiah } from '@/lib/format'
+import { angka as rb, formatTanggal, formatTanggalHariRingkas, formatTanggalSingkat, kapitalAwal, nowJakarta, rupiah } from '@/lib/format'
 import type { Dompet, Transaksi } from '@/lib/types'
 import { bulananHarian, geser, jatahInfo, labelPeriode, liburanInfo, milikDompet, periodeDari, ringkasan, type Status } from '@/lib/uang'
 import { pindahUrut } from '@/lib/urut'
@@ -344,7 +344,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
     }
   }
 
-  const nav = 'grid size-9 place-items-center rounded-full bg-white shadow-sm disabled:opacity-30'
+  const nav = 'grid size-11 place-items-center rounded-full bg-white shadow-sm disabled:opacity-30'
   const judulRiwayat = aktifId === null ? 'Riwayat · Semua dompet' : `Riwayat · ${nama.get(aktifId) ?? ''}`
 
   // Dompet yang sedang diedit tidak boleh dihapus jika sudah punya transaksi atau tinggal satu.
@@ -374,7 +374,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
           <Link
             href="/gantian"
             aria-label="Gantian (saling talangin)"
-            className="grid size-8 place-items-center rounded-full bg-gray-200 text-muted"
+            className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
           >
             <Handshake size={16} />
           </Link>
@@ -461,7 +461,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                   <p className="mt-1 text-xs opacity-75">{k.dompet ? 'Saldo dompet' : 'Total semua dompet'}</p>
                 ))}
               {rin && rin.status !== 'aman' && !kompak && (
-                <span className="absolute right-3.5 top-3.5 rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-semibold">
+                <span className="absolute right-3.5 top-3.5 rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">
                   {rin.status === 'lewat' ? 'Lewat batas' : 'Hampir habis'}
                 </span>
               )}
@@ -485,12 +485,18 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
         ))}
       </div>
 
-      <div className="mx-3 mb-2 mt-3 flex items-center justify-between">
+      {aktif.dompet && (
+        <p className="mt-1.5 px-4 text-center text-xs text-muted">
+          {aktif.dompet.jenis === 'tabungan' ? 'Tahan kartu untuk ubah urutan' : 'Tekan kartu untuk atur · tahan untuk ubah urutan'}
+        </p>
+      )}
+
+      <div className="mx-4 mb-2 mt-3 flex items-center justify-between">
         <button type="button" aria-label="Periode sebelumnya" disabled={!bisaMundur} onClick={() => ganti(-1)} className={nav}>
           <ChevronLeft size={18} />
         </button>
         <div className="text-center">
-          <p className="text-[11px] text-muted">{per.start === sekarang.start ? 'Periode gajian ini' : 'Periode gajian'}</p>
+          <p className="text-xs text-muted">{per.start === sekarang.start ? 'Periode gajian ini' : 'Periode gajian'}</p>
           <p className="text-sm font-semibold">{labelPeriode(per)}</p>
         </div>
         <button type="button" aria-label="Periode berikutnya" disabled={!bisaMaju} onClick={() => ganti(1)} className={nav}>
@@ -529,7 +535,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
         <Empty>{words.length ? 'Tidak ada yang cocok.' : 'Belum ada transaksi di periode ini.'}</Empty>
       ) : (
         kelompok.map(({ key, selesai, tanggal: tgl }, i) => (
-          <section key={key} className="mx-3 mb-3">
+          <section key={key} className="mx-4 mb-3">
             {selesai && selesai !== kelompok[i - 1]?.selesai && (
               <p className="mb-3 mt-4 flex items-center gap-2 text-xs font-semibold text-muted before:h-px before:flex-1 before:bg-gray-300 after:h-px after:flex-1 after:bg-gray-300">
                 Liburan selesai {formatTanggalSingkat(nowJakarta(Date.parse(selesai)).tanggal)} ·{' '}
@@ -537,7 +543,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
               </p>
             )}
             <div className="mb-1.5 flex items-baseline justify-between gap-2 px-3 text-xs">
-              <h3 className="min-w-0 font-semibold text-muted">{formatTanggal(tgl)}</h3>
+              <h3 className="min-w-0 font-semibold text-muted">{formatTanggalHariRingkas(tgl)}</h3>
               <span className="shrink-0 tabular-nums text-muted">
                 {daftar.filter((t) => t.tanggal === tgl && cap(t) === selesai).length} transaksi
               </span>
@@ -555,7 +561,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                       className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left active:bg-gray-50"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium">{b.judul}</span>
+                        <span className="block truncate text-base font-medium">{b.judul}</span>
                         {b.sub && <span className="block truncate text-xs text-muted">{b.sub}</span>}
                       </span>
                       <span className={`shrink-0 text-sm font-semibold tabular-nums ${b.warna}`}>{b.jumlah}</span>
@@ -630,7 +636,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                 )}
                 <Link
                   href="/gantian"
-                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gray-100 text-sm font-semibold"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gray-100 text-sm font-semibold"
                 >
                   <Handshake size={17} /> Ubah dari menu Gantian
                 </Link>
@@ -644,7 +650,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                   setSelected(null)
                   bukaForm(t)
                 }}
-                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-edit/10 font-semibold text-edit"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-edit/10 font-semibold text-edit"
               >
                 <Pencil size={17} /> Edit
               </button>
@@ -654,7 +660,7 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
                   setDeleting(selected)
                   setSelected(null)
                 }}
-                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-del/10 font-semibold text-del"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-del/10 font-semibold text-del"
               >
                 <Trash2 size={17} /> Hapus
               </button>

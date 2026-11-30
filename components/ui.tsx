@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus, RefreshCw, Search, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Info, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition, type InputHTMLAttributes, type ReactNode } from 'react'
 import { KETERANGAN } from '@/lib/constants'
@@ -22,24 +22,24 @@ export function PageHeader({
   return (
     <header className="flex items-center justify-between px-4 pb-3 pt-[calc(20px+env(safe-area-inset-top))]">
       <h1 className="text-[28px] font-bold leading-tight">{title}</h1>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         {right}
         <button
           type="button"
           onClick={() => startRefresh(() => router.refresh())}
           disabled={refreshing}
           aria-label="Muat ulang data"
-          className="grid size-8 place-items-center rounded-full bg-gray-200 text-muted"
+          className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
         >
-          <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+          <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
         </button>
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Keterangan ${title}`}
-          className="grid size-8 place-items-center rounded-full bg-gray-200 text-sm font-bold text-muted"
+          className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
         >
-          !
+          <Info size={19} />
         </button>
       </div>
       <Sheet open={open} title={`Keterangan ${title}`} onClose={() => setOpen(false)}>

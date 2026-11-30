@@ -145,7 +145,7 @@ export function GrafikMinggu({
                   <g key={k}>
                     <line x1={0} x2={KANAN} y1={y(nilai)} y2={y(nilai)} className="stroke-line" strokeDasharray="3 3" />
                     {(terbesar > 0 || k === 0) && (
-                      <text x={LEBAR} y={y(nilai) + 3} textAnchor="end" className="fill-muted text-[9px]">
+                      <text x={LEBAR} y={y(nilai) + 3} textAnchor="end" className="fill-muted text-[10px]">
                         Rp {ringkas.format(nilai)}
                       </text>
                     )}

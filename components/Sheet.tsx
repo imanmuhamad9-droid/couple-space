@@ -69,7 +69,7 @@ export function Sheet({ open, title, onClose, children, bebasTutup }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="grid size-9 place-items-center rounded-full bg-gray-100 text-muted"
+            className="grid size-11 place-items-center rounded-full bg-gray-100 text-muted"
           >
             <X size={18} />
           </button>
@@ -95,7 +95,7 @@ export function ConfirmSheet({ open, title, message, confirmLabel, danger, onCon
     <Sheet open={open} title={title} onClose={onClose}>
       <p className="text-muted">{message}</p>
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <button type="button" onClick={onClose} className="h-12 rounded-xl bg-gray-100 font-semibold">
+        <button type="button" onClick={onClose} className="h-11 rounded-xl bg-gray-100 font-semibold">
           Batal
         </button>
         <button
@@ -104,7 +104,7 @@ export function ConfirmSheet({ open, title, message, confirmLabel, danger, onCon
             onClose()
             onConfirm()
           }}
-          className={`h-12 rounded-xl font-semibold text-white ${danger ? 'bg-del' : 'bg-done'}`}
+          className={`h-11 rounded-xl font-semibold text-white ${danger ? 'bg-del' : 'bg-done'}`}
         >
           {confirmLabel}
         </button>

@@ -139,7 +139,7 @@ export function SelesaiForm({
       )}
 
       <div className="grid grid-cols-2 gap-3 pt-1">
-        <button type="button" onClick={onCancel} className="h-12 rounded-xl bg-gray-100 font-semibold">
+        <button type="button" onClick={onCancel} className="h-11 rounded-xl bg-gray-100 font-semibold">
           Tutup
         </button>
         <button
@@ -156,7 +156,7 @@ export function SelesaiForm({
                   },
             )
           }
-          className={`h-12 rounded-xl font-semibold text-white ${batal ? 'bg-del' : 'bg-done'}`}
+          className={`h-11 rounded-xl font-semibold text-white ${batal ? 'bg-del' : 'bg-done'}`}
         >
           Simpan
         </button>

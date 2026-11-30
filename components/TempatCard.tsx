@@ -7,7 +7,7 @@ import type { Tempat } from '@/lib/types'
 import { NilaiBintang } from './NilaiBintang'
 import { UploadButton } from './Photos'
 
-const icon = 'grid size-9 place-items-center rounded-full'
+const icon = 'grid size-10 place-items-center rounded-full'
 
 /** Kartu ringkas: foto kecil + info di kiri-atas, baris tombol di bawah. */
 export function TempatCard({
@@ -40,17 +40,17 @@ export function TempatCard({
       onClick={(e) => {
         if (!(e.target as Element).closest('button, a, input, label, [role="dialog"]')) onUlasan()
       }}
-      className="relative cursor-pointer rounded-xl bg-white p-2.5 shadow-sm"
+      className="relative cursor-pointer rounded-2xl bg-white p-3 shadow-sm"
     >
-      <span
-        title={t.kunjungan > 0 ? `Dikunjungi ${t.kunjungan} kali` : 'Belum dikunjungi'}
-        aria-label={t.kunjungan > 0 ? `Dikunjungi ${t.kunjungan} kali` : 'Belum dikunjungi'}
-        className={`absolute right-2.5 top-2.5 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums ${
-          t.kunjungan > 0 ? 'bg-done text-white' : 'bg-gray-200 text-muted'
-        }`}
-      >
-        {t.kunjungan > 0 ? t.kunjungan : '-'}
-      </span>
+      {t.kunjungan > 0 && (
+        <span
+          title={`Dikunjungi ${t.kunjungan} kali`}
+          aria-label={`Dikunjungi ${t.kunjungan} kali`}
+          className="absolute right-3 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-done px-1.5 text-xs font-bold tabular-nums text-white"
+        >
+          {t.kunjungan}
+        </span>
+      )}
       <div className="flex gap-2.5">
         <button
           type="button"
@@ -66,14 +66,14 @@ export function TempatCard({
             <ImageIcon size={22} />
           )}
           {t.fotos.length > 1 && (
-            <span className="absolute bottom-0.5 right-0.5 rounded-full bg-black/60 px-1 text-[10px] text-white">
+            <span className="absolute bottom-0.5 right-0.5 rounded-full bg-black/60 px-1 text-xs text-white">
               {t.fotos.length}
             </span>
           )}
         </button>
 
         <div className="min-w-0 flex-1">
-          <h3 className="break-words pr-9 text-[15px] font-semibold leading-snug">
+          <h3 className="break-words pr-9 text-base font-semibold leading-snug">
             <button type="button" onClick={onUlasan} className="text-left">
               {t.nama}
             </button>
@@ -89,16 +89,16 @@ export function TempatCard({
         </div>
       </div>
 
-      <div className="mt-1.5 flex items-center gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
         <a
           href={mapsUrl(t)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-upload/10 px-3 text-xs font-medium text-upload"
+          className="flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-upload/10 px-3 text-xs font-medium text-upload"
         >
           <ExternalLink size={14} /> Buka di Maps
         </a>
-        <span className="ml-auto flex gap-1.5">
+        <span className="ml-auto flex gap-1">
           <UploadButton kind="tempat" ownerId={t.id} />
           <button type="button" aria-label="Edit" onClick={onEdit} className={`${icon} bg-edit/10 text-edit`}>
             <Pencil size={15} />
@@ -112,7 +112,7 @@ export function TempatCard({
       <button
         type="button"
         onClick={onPlan}
-        className="mt-1.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-gray-100 text-xs font-medium active:opacity-80"
+        className="mt-1.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-gray-100 text-xs font-medium active:opacity-80"
       >
         <CalendarPlus size={14} /> Jadikan rencana
       </button>

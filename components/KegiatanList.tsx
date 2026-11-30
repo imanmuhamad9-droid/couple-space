@@ -181,10 +181,10 @@ export function KegiatanList({
             <section
               key={day}
               data-day={day}
-              className={`mx-3 mb-3 rounded-xl p-1 transition-colors ${t ? 'bg-upload/10' : ''}`}
+              className={`mx-3 mb-3 rounded-2xl p-1 transition-colors ${t ? 'bg-upload/10' : ''}`}
             >
-              <div className="mb-1 flex items-center justify-between gap-2 px-1 text-xs font-semibold">
-                <h2 className="min-w-0 truncate text-muted">{mode === 'rencana' ? formatTanggal(day) : formatTanggalHariRingkas(day)}</h2>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2 px-3 text-xs font-semibold">
+                <h2 className="min-w-0 truncate text-muted">{formatTanggalHariRingkas(day)}</h2>
                 {/* Dihitung dari semua kegiatan hari itu, bukan hanya yang tampil di halaman ini. */}
                 <span className="shrink-0 font-normal tabular-nums text-muted">
                   {mode === 'rencana'
@@ -192,7 +192,7 @@ export function KegiatanList({
                     : ringkasanHari(merged.filter((x) => x.tanggal === day))}
                 </span>
               </div>
-              <div className="space-y-1.5">
+              <div className="divide-y divide-line rounded-2xl bg-white shadow-sm [&>*:first-child>article]:rounded-t-2xl [&>*:last-child>article]:rounded-b-2xl">
                 {dayItems.map((item) => {
                   const isDragged = item.id === dragId
                   const before = !isDragged && t?.idx === k ? bar : null
