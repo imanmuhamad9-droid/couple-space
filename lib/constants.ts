@@ -57,6 +57,7 @@ export const KETERANGAN = {
   ],
   histori: [
     'Tekan kartu untuk melihat keterangan, bintang, catatan, dan lampirannya.',
+    'Pilihan siap pakai di bawah kotak catatan bisa ditekan lebih dari satu; hasilnya dipisah koma.',
     'Bintang dan catatan bisa diperbaiki lewat "Ubah penilaian" di keterangan.',
     'Terbaru di atas. Judul hijau = terlaksana, merah dicoret = batal. Yang batal tidak dihitung kunjungan maupun total uang.',
     'Angka di samping tanggal = total uang hari itu, dari "Habis berapa?" saat ceklis (atau budget rencana kalau dikosongkan).',

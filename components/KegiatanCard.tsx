@@ -107,7 +107,7 @@ export function KegiatanCard({
         )}
       </div>
 
-      {(textLokasi || (item.budget > 0 && !batal)) && (
+      {(textLokasi || rata !== null || (item.budget > 0 && !batal)) && (
         <p className={`mt-1 flex items-center gap-1 text-xs ${berwarna ? 'text-white/90' : 'text-muted'}`}>
           {textLokasi && (
             <>
@@ -115,15 +115,11 @@ export function KegiatanCard({
               <span className="truncate">{item.lokasi}</span>
             </>
           )}
-          {textLokasi && item.budget > 0 && !batal && <span aria-hidden="true">·</span>}
+          {rata !== null && (
+            <span className={`shrink-0 font-semibold ${berwarna ? '' : 'text-amber-600'}`}>★ {tulisNilai(rata)}</span>
+          )}
+          {(textLokasi || rata !== null) && item.budget > 0 && !batal && <span aria-hidden="true">·</span>}
           {item.budget > 0 && !batal && <span className="shrink-0">{rupiah(item.budget)}</span>}
-        </p>
-      )}
-
-      {(rata !== null || item.catatan) && (
-        <p className="mt-1 break-words text-xs text-muted">
-          {rata !== null && <span className="font-semibold text-amber-600">★ {tulisNilai(rata)} </span>}
-          {item.catatan}
         </p>
       )}
 

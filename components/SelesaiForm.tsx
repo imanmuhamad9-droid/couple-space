@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { angka, kapitalAwal } from '@/lib/format'
+import { angka } from '@/lib/format'
 import { aspekUntuk, rataRata, tulisNilai, type Nilai } from '@/lib/nilai'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
 import { Bintang } from './Bintang'
+import { KotakCatatan } from './KotakCatatan'
 import { PlaceSuggest } from './PlaceSuggest'
 import { Field, inputCls } from './ui'
 
@@ -60,19 +61,6 @@ export function SelesaiForm({
     </button>
   )
 
-  const kotakCatatan = (label: string, contoh: string) => (
-    <Field label={label}>
-      <textarea
-        rows={2}
-        maxLength={500}
-        value={catatan}
-        onChange={(e) => setCatatan(kapitalAwal(e.target.value))}
-        placeholder={contoh}
-        className={`${inputCls.replace('h-11', 'min-h-16')} py-2`}
-      />
-    </Field>
-  )
-
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
@@ -81,7 +69,7 @@ export function SelesaiForm({
       </div>
 
       {batal ? (
-        kotakCatatan('Catatan', 'Contoh: Hujan, DP 100.000 hangus')
+        <KotakCatatan value={catatan} onChange={setCatatan} untuk="batal" />
       ) : (
         <>
           {linked ? (
@@ -116,7 +104,7 @@ export function SelesaiForm({
               <Bintang key={a} label={a} value={bintang[a] ?? 0} onChange={(n) => setBintang((b) => ({ ...b, [a]: n }))} />
             ))}
           </div>
-          {kotakCatatan('Catatan', 'Contoh: Kopinya enak, parkir sempit')}
+          <KotakCatatan value={catatan} onChange={setCatatan} />
 
           {dompet.length > 0 && (
             <div>

@@ -24,3 +24,16 @@ export const nilaiTempat = (ulasan: { nilai: Nilai }[] = []) =>
 
 /** 4.333 -> "4,3" */
 export const tulisNilai = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+
+const bagian = (catatan: string) => catatan.split(',').map((x) => x.trim()).filter(Boolean)
+
+export const adaCatatan = (catatan: string, kata: string) =>
+  bagian(catatan).some((x) => x.toLowerCase() === kata.toLowerCase())
+
+/** Tambahkan `kata` ke catatan (dipisah koma), atau buang kalau sudah ada. */
+export function ubahCatatan(catatan: string, kata: string): string {
+  const isi = bagian(catatan)
+  const baru = adaCatatan(catatan, kata) ? isi.filter((x) => x.toLowerCase() !== kata.toLowerCase()) : [...isi, kata]
+  const hasil = baru.join(', ')
+  return hasil.length > 500 ? catatan : hasil
+}

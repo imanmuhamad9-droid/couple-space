@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from 'react'
 import { ubahPenilaian } from '@/app/actions/kegiatan'
-import { kapitalAwal } from '@/lib/format'
 import { aspekUntuk, type Nilai } from '@/lib/nilai'
 import type { Kegiatan } from '@/lib/types'
 import { Bintang } from './Bintang'
 import { useFeedback } from './Feedback'
-import { Field, inputCls, SubmitButton } from './ui'
+import { KotakCatatan } from './KotakCatatan'
+import { SubmitButton } from './ui'
 
 /** Perbaiki bintang dan catatan kegiatan di Histori. Yang batal hanya punya catatan. */
 export function UbahPenilaian({ item, kategori, onDone }: { item: Kegiatan; kategori: string; onDone: () => void }) {
@@ -37,15 +37,7 @@ export function UbahPenilaian({ item, kategori, onDone }: { item: Kegiatan; kate
           ))}
         </div>
       )}
-      <Field label="Catatan">
-        <textarea
-          rows={2}
-          maxLength={500}
-          value={catatan}
-          onChange={(e) => setCatatan(kapitalAwal(e.target.value))}
-          className={`${inputCls.replace('h-11', 'min-h-16')} py-2`}
-        />
-      </Field>
+      <KotakCatatan value={catatan} onChange={setCatatan} untuk={item.status === 'batal' ? 'batal' : 'tempat'} />
       <SubmitButton busy={busy}>Simpan</SubmitButton>
     </form>
   )
