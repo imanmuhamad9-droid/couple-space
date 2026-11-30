@@ -5,7 +5,7 @@ import { isHttpLink } from '@/lib/geo'
 import { formatTanggal, rupiah } from '@/lib/format'
 import type { Kegiatan } from '@/lib/types'
 import { BarisAspek } from './NilaiBintang'
-import { PdfList, PhotoGrid } from './Photos'
+import { PdfList, PhotoGrid, UploadButton } from './Photos'
 
 /** Isi popup detail kegiatan: info acara, lalu semua lampirannya (foto dan PDF). */
 export function KegiatanDetail({
@@ -70,7 +70,7 @@ export function KegiatanDetail({
       {(item.catatan || item.nilai) && (
         <div className="rounded-xl bg-gray-100 p-3 text-sm">
           <BarisAspek nilai={item.nilai ?? {}} />
-          {item.catatan && <p className="break-words">{item.catatan}</p>}
+          {item.catatan && <p className="break-words">Keterangan: {item.catatan}</p>}
         </div>
       )}
 
@@ -81,9 +81,13 @@ export function KegiatanDetail({
       )}
 
       <div>
-        <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-          <Paperclip size={15} /> Lampiran ({item.fotos.length})
-        </h3>
+        <div className="mb-2 flex min-h-10 items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+            <Paperclip size={15} /> Lampiran ({item.fotos.length})
+          </h3>
+          {/* Hanya Histori: di Rencana tombol upload ada di kartunya. */}
+          {onUbahPenilaian && <UploadButton kind="kegiatan" ownerId={item.id} allowPdf />}
+        </div>
         {item.fotos.length === 0 ? (
           <p className="text-sm text-muted">Belum ada lampiran.</p>
         ) : (

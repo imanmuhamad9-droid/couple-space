@@ -63,7 +63,7 @@ export const KETERANGAN = {
     'Angka di samping tanggal = total uang hari itu, dari "Habis berapa?" saat ceklis (atau budget rencana kalau dikosongkan).',
     'Kegiatan di Histori tidak bisa diedit atau dihapus.',
     'Lampiran dari Rencana tidak ikut pindah. Foto atau PDF yang kamu unggah di sini yang tersimpan.',
-    'Tekan baris "lampiran" untuk melihat detail. Tekan foto untuk memperbesar, tekan PDF untuk membukanya.',
+    'Buka Maps dan unggah lampiran ada di keterangan kartu. Tekan foto untuk memperbesar, tekan PDF untuk membukanya.',
   ],
   database: [
     'Daftar tempat favoritmu. Tombol "Filter": urutan, bintang minimal, sudah atau belum dikunjungi, kategori, dan kota.',

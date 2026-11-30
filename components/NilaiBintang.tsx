@@ -12,13 +12,14 @@ export function NilaiBintang({ nilai, terang }: { nilai: number; terang?: boolea
   )
 }
 
-/** Rincian per aspek: deretan bintang berwarna. */
+/** Rincian per aspek: selalu 5 bintang, yang tidak terisi transparan. */
 export function BarisAspek({ nilai }: { nilai: Record<string, number> }) {
   return Object.entries(nilai).map(([aspek, n]) => (
     <p key={aspek} className="flex justify-between gap-3">
       <span className="text-muted">{aspek}</span>
       <span style={{ color: warnaBintang(n) }} aria-label={`${n} dari 5 bintang`}>
         {'★'.repeat(n)}
+        <span className="opacity-25">{'★'.repeat(Math.max(0, 5 - n))}</span>
       </span>
     </p>
   ))

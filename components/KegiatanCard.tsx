@@ -83,12 +83,12 @@ export function KegiatanCard({
           {item.jam}
         </span>
         <h3
-          className={`min-w-0 flex-1 break-words text-base font-semibold leading-snug ${
+          className={`min-w-0 flex-1 text-base font-semibold leading-snug ${mode === 'histori' ? 'flex items-center' : 'break-words'} ${
             done ? 'text-done' : batal ? 'text-del' : ''
           }`}
         >
           {mode === 'histori' ? (
-            <button type="button" onClick={onOpenDetail} className={`text-left ${batal ? 'line-through' : ''}`}>
+            <button type="button" onClick={onOpenDetail} className={`min-w-0 truncate text-left ${batal ? 'line-through' : ''}`}>
               {item.kegiatan}
             </button>
           ) : (
@@ -96,7 +96,7 @@ export function KegiatanCard({
           )}
           {rata !== null && <NilaiBintang nilai={rata} terang={berwarna} />}
           {mode === 'histori' && item.fotos.length > 0 && (
-            <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-xs font-medium text-muted">
+            <span className="ml-1.5 inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-muted">
               <Paperclip size={12} /> {item.fotos.length}
             </span>
           )}
@@ -133,24 +133,23 @@ export function KegiatanCard({
         </p>
       )}
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        {mapsLink && (
-          <a
-            href={mapsLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium ${
-              berwarna ? 'bg-white/20 text-white' : 'bg-upload/10 text-upload'
-            }`}
-          >
-            <ExternalLink size={14} /> Buka di Maps
-          </a>
-        )}
-
-        <div className="ml-auto flex shrink-0 gap-1">
-          <UploadButton kind="kegiatan" ownerId={item.id} light={berwarna} allowPdf />
-          {mode === 'rencana' && (
-            <>
+      {mode === 'rencana' && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          {mapsLink && (
+            <a
+              href={mapsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium ${
+                berwarna ? 'bg-white/20 text-white' : 'bg-upload/10 text-upload'
+              }`}
+            >
+              <ExternalLink size={14} /> Buka di Maps
+            </a>
+          )}
+  
+          <div className="ml-auto flex shrink-0 gap-1">
+            <UploadButton kind="kegiatan" ownerId={item.id} light={berwarna} allowPdf />
               <button
                 type="button"
                 aria-label="Tandai terlaksana"
@@ -175,10 +174,9 @@ export function KegiatanCard({
               >
                 <Trash2 size={15} />
               </button>
-            </>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {mode === 'rencana' && item.fotos.length > 0 && (
         <button

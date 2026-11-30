@@ -261,7 +261,7 @@ export function TempatList({ items, today }: { items: Tempat[]; today: string })
                 <li key={u.id} className="rounded-xl bg-gray-100 p-3">
                   <p className="font-semibold">{formatTanggal(u.tanggal)}</p>
                   <BarisAspek nilai={u.nilai} />
-                  {u.catatan && <p className="mt-1 break-words">{u.catatan}</p>}
+                  {u.catatan && <p className="mt-1 break-words">Keterangan: {u.catatan}</p>}
                 </li>
               ))}
             </ul>
