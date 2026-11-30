@@ -52,7 +52,7 @@ export function KegiatanDetail({
                 rel="noopener noreferrer"
                 className="min-w-0 break-words font-medium text-upload"
               >
-                {mapsHref ? item.lokasi : 'Buka di Maps'}
+                {isHttpLink(item.lokasi) ? 'Buka di Maps' : item.lokasi}
               </a>
             ) : (
               <span className="min-w-0 break-words">{item.lokasi}</span>

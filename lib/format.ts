@@ -40,6 +40,17 @@ export function formatTanggalRingkas(iso: string): string {
   }).format(asUtc(iso))
 }
 
+/** "Sel, 24 Nov 2026" */
+export function formatTanggalHariRingkas(iso: string): string {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(asUtc(iso))
+}
+
 /** "24 Nov" */
 export function formatTanggalSingkat(iso: string): string {
   return new Intl.DateTimeFormat('id-ID', {

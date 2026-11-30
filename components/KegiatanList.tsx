@@ -5,7 +5,7 @@ import { batalKegiatan, deleteKegiatan, markTerlaksana, reorderKegiatan } from '
 import { useDragReorder } from '@/hooks/useDragReorder'
 import { useMinute } from '@/hooks/useMinute'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
-import { formatTanggal, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
+import { formatTanggal, formatTanggalHariRingkas, formatTanggalPanjang, formatTanggalSingkat, nowJakarta, rupiah } from '@/lib/format'
 import { mapsUrl } from '@/lib/geo'
 import { kegiatanBerlangsung, moveItem, sudahTerlewat } from '@/lib/schedule'
 import type { Dompet, Kegiatan, TempatRingkas } from '@/lib/types'
@@ -184,7 +184,7 @@ export function KegiatanList({
               className={`mx-3 mb-3 rounded-xl p-1 transition-colors ${t ? 'bg-upload/10' : ''}`}
             >
               <div className="mb-1 flex items-center justify-between gap-2 px-1 text-xs font-semibold">
-                <h2 className="min-w-0 text-muted">{formatTanggal(day)}</h2>
+                <h2 className="min-w-0 truncate text-muted">{mode === 'rencana' ? formatTanggal(day) : formatTanggalHariRingkas(day)}</h2>
                 {/* Dihitung dari semua kegiatan hari itu, bukan hanya yang tampil di halaman ini. */}
                 <span className="shrink-0 font-normal tabular-nums text-muted">
                   {mode === 'rencana'
