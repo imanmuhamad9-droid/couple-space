@@ -99,7 +99,7 @@ function DompetForm({
         </Field>
         <p className="mt-1 text-xs text-muted">
           {jenis === 'bulanan'
-            ? 'Batas harian = sisa jatah dibagi sisa hari, jadi berubah: boros menurunkannya, hemat menaikkannya.'
+            ? 'Batas harian = saldo dompet dibagi sisa hari, jadi berubah: boros menurunkannya, hemat menaikkannya. Jatah tidak dipakai untuk batas harian.'
             : jenis === 'liburan'
               ? 'Total uang untuk sekali liburan.'
               : 'Kosongkan kalau tidak perlu. Kalau diisi, kartu menampilkan terpakai, sisa jatah, dan batas pengeluaran per hari.'}
@@ -295,10 +295,10 @@ export function UangView({ items, dompet, today }: { items: Transaksi[]; dompet:
     }
     const p = jatahInfo(items, per, d.id, d.jatah, today)
     if (d.jenis === 'bulanan' && per.start === sekarang.start) {
-      const h = bulananHarian(items, per, d.id, d.jatah, today)
+      const h = bulananHarian(items, per, d.id, today)
       return {
         persen: h.persen,
-        status: p.lewat ? 'lewat' : h.status, // jatah periode habis tetap merah walau hari ini hemat
+        status: h.status,
         l1: `Hari ini ${rupiah(h.terpakai)} dari ${rupiah(h.batas)}`,
         l2: h.sisa >= 0 ? `Sisa hari ini ${rupiah(h.sisa)}` : `Lewat ${rupiah(-h.sisa)}`,
       }
