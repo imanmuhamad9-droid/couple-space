@@ -126,12 +126,15 @@ function status(terpakai: number, boleh: number): Status {
 }
 
 /**
- * Dompet bulanan: jatah periode dibagi rata per hari. Tiap hari dihitung sendiri,
- * sisa hari ini TIDAK dibawa ke besok. Hanya untuk periode yang sedang berjalan.
+ * Dompet bulanan: batas harian berubah mengikuti sisa jatah dibagi sisa hari. Pengeluaran
+ * hari-hari sebelumnya ikut menggeser batas hari ini. Hanya untuk periode yang sedang berjalan.
  */
 export function bulananHarian(items: Transaksi[], p: Periode, dompetId: string, jatah: number, today: string) {
-  const hariPeriode = selisihHari(p.start, p.end) + 1
-  const batas = Math.floor(jatah / hariPeriode)
+  // Batas hari ini = sisa jatah (sebelum hari ini) dibagi sisa hari, termasuk hari ini:
+  // boros kemarin menurunkannya, hemat menaikkannya. Kekurangan tidak jadi minus, paling rendah 0.
+  const sisaHari = Math.max(1, selisihHari(today, p.end) + 1)
+  const terpakaiSebelum = ringkasan(jajan(items), { ...p, end: addDays(today, -1) }, dompetId).keluar
+  const batas = Math.max(0, Math.floor((jatah - terpakaiSebelum) / sisaHari))
   const terpakai = ringkasan(jajan(items), { ...p, start: today, end: today }, dompetId).keluar
   return { batas, terpakai, sisa: batas - terpakai, persen: batas > 0 ? Math.min(100, (terpakai / batas) * 100) : 100, status: status(terpakai, batas) }
 }

@@ -99,7 +99,7 @@ function DompetForm({
         </Field>
         <p className="mt-1 text-xs text-muted">
           {jenis === 'bulanan'
-            ? 'Dibagi rata per hari selama periode gajian. Sisa hari ini tidak dibawa ke besok.'
+            ? 'Batas harian = sisa jatah dibagi sisa hari, jadi berubah: boros menurunkannya, hemat menaikkannya.'
             : jenis === 'liburan'
               ? 'Total uang untuk sekali liburan.'
               : 'Kosongkan kalau tidak perlu. Kalau diisi, kartu menampilkan terpakai, sisa jatah, dan batas pengeluaran per hari.'}

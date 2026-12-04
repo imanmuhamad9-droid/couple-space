@@ -165,16 +165,28 @@ describe('bulananHarian & liburanInfo', () => {
   })
   const p = periodeDari('2026-11-25') // 30 hari
 
-  it('bulanan: batas = jatah / hari periode, hanya pengeluaran hari ini, tanpa carry', () => {
+  it('bulanan: batas = sisa jatah / sisa hari, jadi boros kemarin menurunkan dan hemat menaikkan', () => {
+    // 3 jt, periode 25 Nov - 24 Des. Tanggal 27 Nov tersisa 28 hari.
+    expect(bulananHarian([t('2026-11-26', 190_000)], p, 'b', 3_000_000, '2026-11-27').batas).toBe(100_357) // boros
+    expect(bulananHarian([t('2026-11-26', 10_000)], p, 'b', 3_000_000, '2026-11-27').batas).toBe(106_785) // hemat
+    expect(bulananHarian([], p, 'b', 3_000_000, '2026-11-25').batas).toBe(100_000) // hari pertama
+    expect(bulananHarian([t('2026-11-26', 3_500_000)], p, 'b', 3_000_000, '2026-11-27').batas).toBe(0) // jatah habis
+  })
+  it('bulanan: pengeluaran hari ini tidak menggeser batas hari ini', () => {
+    const r = bulananHarian([t('2026-11-27', 80_000)], p, 'b', 3_000_000, '2026-11-27')
+    expect(r.batas).toBe(107_142)
+    expect(r.sisa).toBe(27_142)
+  })
+  it('bulanan: hanya pengeluaran hari ini yang dihitung terpakai', () => {
     const data = [t('2026-11-26', 90_000), t('2026-11-27', 30_000)]
     const r = bulananHarian(data, p, 'b', 3_000_000, '2026-11-27')
-    expect(r.batas).toBe(100_000)
+    expect(r.batas).toBe(103_928) // (3 jt - 90rb kemarin) / 28 hari
     expect(r.terpakai).toBe(30_000)
-    expect(r.sisa).toBe(70_000) // 10rb sisa kemarin tidak ikut
+    expect(r.sisa).toBe(73_928)
     expect(r.status).toBe('aman')
   })
   it('bulanan: status dekat dan lewat', () => {
-    expect(bulananHarian([t('2026-11-27', 85_000)], p, 'b', 3_000_000, '2026-11-27').status).toBe('dekat')
+    expect(bulananHarian([t('2026-11-27', 90_000)], p, 'b', 3_000_000, '2026-11-27').status).toBe('dekat')
     expect(bulananHarian([t('2026-11-27', 120_000)], p, 'b', 3_000_000, '2026-11-27').status).toBe('lewat')
   })
   it('liburan: sisa jajan dibawa ke hari berikutnya', () => {
