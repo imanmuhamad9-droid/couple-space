@@ -1,5 +1,6 @@
 import type { Bayar, Bucket, Item, Jenis } from './cicilan'
-import type { Gantian } from './gantian'
+import { balik, type Gantian } from './gantian'
+import type { Peran } from './sesi'
 // Pembacaan data (server only). Bukan Server Action, jadi tidak jadi endpoint.
 import { FOTO_BUCKET, FOTO_URL_TTL } from './constants'
 import { geserBulan, hhmm } from './format'
@@ -237,12 +238,23 @@ export async function dompetGantian(): Promise<Record<string, string> | null> {
 /**
  * Semua catatan gantian (terbaru di atas) dan nama lawannya. `siap: false` = migrasi 0009 belum dijalankan.
  */
-export async function listGantian(): Promise<{ siap: boolean; nama: string; items: Gantian[] }> {
-  const setting = await admin().from('gantian_setting').select('nama').limit(1)
+export async function listGantian(peran: Peran = 'pemilik'): Promise<{
+  siap: boolean
+  nama: string
+  items: Gantian[]
+  /** Nama pemilik di mata tamu dan dompet tempat catatan tamu dicatat (migrasi 0016). */
+  namaPemilik: string
+  dompetTamu: string | null
+}> {
+  const kosong = { siap: false, nama: 'Adik', items: [], namaPemilik: 'Kakak', dompetTamu: null }
+  const setting = await admin().from('gantian_setting').select('*').limit(1)
   if (setting.error) {
-    if (/gantian/.test(setting.error.message)) return { siap: false, nama: 'Adik', items: [] }
+    if (/gantian/.test(setting.error.message)) return kosong
     throw new Error(setting.error.message)
   }
+  const s = setting.data?.[0]
+  const namaPemilik = (s?.nama_pemilik as string | undefined) ?? 'Kakak'
+  const dompetTamu = (s?.dompet_tamu as string | null | undefined) ?? null
   const res = await semuaBaris((a, b) =>
     admin()
       .from('gantian')
@@ -262,8 +274,11 @@ export async function listGantian(): Promise<{ siap: boolean; nama: string; item
     bagi: Boolean(r.bagi),
     keterangan: r.keterangan as string,
     rincian: Array.isArray(r.rincian) ? (r.rincian as Gantian['rincian']) : null,
+    oleh: r.dibuat_oleh === 'tamu' ? ('tamu' as const) : ('pemilik' as const),
   }))
-  return { siap: true, nama: (setting.data?.[0]?.nama as string | undefined) ?? 'Adik', items }
+  const nama = (s?.nama as string | undefined) ?? 'Adik'
+  if (peran === 'tamu') return { siap: true, nama: namaPemilik, items: items.map(balik), namaPemilik, dompetTamu }
+  return { siap: true, nama, items, namaPemilik, dompetTamu }
 }
 
 /** Semua data menu Cicilan. `siap: false` = migrasi 0015 belum dijalankan. */

@@ -1,9 +1,9 @@
 'use client'
 
-import { ArrowLeft, Copy, Pencil, Send, Trash2, Wallet } from 'lucide-react'
+import { ArrowLeft, Copy, Pencil, Send, Share2, Trash2, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
-import { bayarGantian, deleteGantian, saveNamaGantian, saveTalang } from '@/app/actions/gantian'
+import { bayarGantian, deleteGantian, saveNamaGantian, saveSetelanTamu, saveTalang } from '@/app/actions/gantian'
 import { ITEM_PER_HALAMAN } from '@/lib/constants'
 import { angka, formatTanggal, formatTanggalHariRingkas, kapitalAwal, rupiah } from '@/lib/format'
 import {
@@ -405,6 +405,91 @@ function NamaForm({ nama, onDone }: { nama: string; onDone: () => void }) {
   )
 }
 
+type Bagikan = {
+  /** Path link tamu (/g/token); null = GANTIAN_TOKEN belum diisi. */
+  path: string | null
+  namaPemilik: string
+  dompetId: string | null
+  dompet: Dompet[]
+}
+
+/** Pengaturan berbagi: link untuk tamu, nama kita di mata tamu, dan dompet tempat catatan tamu dicatat. */
+function BagikanForm({ bagikan, onDone }: { bagikan: Bagikan; onDone: () => void }) {
+  const { track, toast } = useFeedback()
+  const [namaPemilik, setNamaPemilik] = useState(bagikan.namaPemilik)
+  const [dompetId, setDompetId] = useState(bagikan.dompetId ?? '')
+  const [busy, setBusy] = useState(false)
+
+  async function salin() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${bagikan.path}`)
+      toast('Link disalin')
+    } catch {
+      toast('Gagal menyalin. Salin manual dari kotaknya.')
+    }
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const r = await track(saveSetelanTamu({ namaPemilik, dompetId: dompetId || null }), 'Tersimpan')
+    setBusy(false)
+    if (r.ok) onDone()
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      {bagikan.path ? (
+        <div>
+          <p className="mb-1 text-sm font-medium text-muted">Link untuk dibagikan</p>
+          <div className="flex items-center gap-2">
+            <input readOnly value={bagikan.path} aria-label="Link tamu" className={`${inputCls} min-w-0 flex-1`} />
+            <button
+              type="button"
+              onClick={salin}
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gray-100 px-4 text-sm font-semibold"
+            >
+              <Copy size={16} /> Salin
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Siapa pun yang punya link ini bisa membuka menu Gantian saja. Ganti GANTIAN_TOKEN di server untuk mencabutnya.
+          </p>
+        </div>
+      ) : (
+        <p className="rounded-xl bg-gray-100 p-3 text-sm text-muted">
+          Link belum aktif. Isi GANTIAN_TOKEN (min. 16 karakter) di environment server, lalu deploy ulang.
+        </p>
+      )}
+      <Field label="Namaku di mata dia">
+        <input
+          required
+          maxLength={30}
+          value={namaPemilik}
+          onChange={(e) => setNamaPemilik(kapitalAwal(e.target.value))}
+          className={inputCls}
+        />
+      </Field>
+      <div>
+        <Field label="Catatan dia yang memakai uangku masuk ke">
+          <select value={dompetId} onChange={(e) => setDompetId(e.target.value)} className={inputCls}>
+            {bagikan.dompet.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nama}
+              </option>
+            ))}
+            <option value="">Tidak dicatat di Uang</option>
+          </select>
+        </Field>
+        <p className="mt-1 text-xs text-muted">
+          Saat dia menalangi atau membayar dari uangmu, otomatis tercatat di dompet ini dan terkunci di Uang.
+        </p>
+      </div>
+      <SubmitButton busy={busy}>Simpan</SubmitButton>
+    </form>
+  )
+}
+
 export function GantianView({
   siap,
   nama,
@@ -412,6 +497,8 @@ export function GantianView({
   today,
   dompet,
   asal,
+  tamu = false,
+  bagikan,
 }: {
   siap: boolean
   nama: string
@@ -421,9 +508,12 @@ export function GantianView({
   dompet: Dompet[]
   /** id catatan gantian -> id dompet pengeluarannya. */
   asal: Record<string, string>
+  /** Dibuka lewat link tamu: data sudah dibalik ke sudut pandang tamu, tanpa dompet dan pengaturan. */
+  tamu?: boolean
+  bagikan?: Bagikan
 }) {
   const { track } = useFeedback()
-  const [sheet, setSheet] = useState<'catat' | 'bayar' | 'nama' | null>(null)
+  const [sheet, setSheet] = useState<'catat' | 'bayar' | 'nama' | 'bagikan' | null>(null)
   const [editing, setEditing] = useState<Gantian | null>(null)
   const [selected, setSelected] = useState<Gantian | null>(null)
   const [deleting, setDeleting] = useState<Gantian | null>(null)
@@ -437,17 +527,34 @@ export function GantianView({
 
   const siapa = (p: Pelaku) => (p === 'aku' ? 'Aku' : nama)
   const judul = (g: Gantian) => (g.jenis === 'bayar' ? `${siapa(g.pelaku)} bayar` : g.keterangan)
+  // Tamu hanya boleh mengubah catatannya sendiri; pemilik boleh semuanya.
+  const bisaUbah = (g: Gantian) => !tamu || g.oleh === 'tamu'
+  // Penanda catatan yang dibuat pihak lain (pemilik melihat catatan tamu, tamu melihat catatan pemilik).
+  const dariLain = (g: Gantian) => (tamu ? g.oleh !== 'tamu' : g.oleh === 'tamu')
   const sub = (g: Gantian) =>
-    g.jenis === 'bayar'
+    (g.jenis === 'bayar'
       ? 'Pelunasan'
-      : `${siapa(g.pelaku)} yang bayar ${rupiah(g.jumlah)}${g.bagi ? ' · bagi dua' : g.rincian?.length ? ' · struk' : ''}`
+      : `${siapa(g.pelaku)} yang bayar ${rupiah(g.jumlah)}${g.bagi ? ' · bagi dua' : g.rincian?.length ? ' · struk' : ''}`) +
+    (dariLain(g) ? ` · dicatat ${tamu ? nama : 'adik'}` : '')
   // Hijau = menambah piutangku, merah = menambah utangku, biru = pelunasan.
   const warna = (g: Gantian) => (g.jenis === 'bayar' ? 'text-upload' : g.pelaku === 'aku' ? 'text-done' : 'text-del')
 
-  const kembali = (
-    <Link href="/uang" aria-label="Kembali ke Uang" className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted">
-      <ArrowLeft size={16} />
-    </Link>
+  const kembali = tamu ? null : (
+    <>
+      {bagikan && (
+        <button
+          type="button"
+          onClick={() => setSheet('bagikan')}
+          aria-label="Bagikan Gantian"
+          className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted"
+        >
+          <Share2 size={16} />
+        </button>
+      )}
+      <Link href="/uang" aria-label="Kembali ke Uang" className="grid size-11 place-items-center rounded-full bg-gray-200 text-muted">
+        <ArrowLeft size={16} />
+      </Link>
+    </>
   )
 
   function catat(g: Gantian | null) {
@@ -471,14 +578,18 @@ export function GantianView({
       <section className="mx-4 rounded-2xl bg-gradient-to-br from-blue-700 to-violet-500 p-4 text-white shadow-md">
         <div className="flex items-start justify-between gap-2">
           <p className="min-w-0 text-sm opacity-85">{items.length ? kalimatSaldo(saldo, nama) : 'Belum ada catatan'}</p>
-          <button
-            type="button"
-            onClick={() => setSheet('nama')}
-            aria-label="Ganti nama"
-            className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold"
-          >
-            <Pencil size={11} aria-hidden="true" /> {nama}
-          </button>
+          {tamu ? (
+            <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">{nama}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSheet('nama')}
+              aria-label="Ganti nama"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold"
+            >
+              <Pencil size={11} aria-hidden="true" /> {nama}
+            </button>
+          )}
         </div>
         <p className="mt-0.5 text-3xl font-bold tabular-nums">{rupiah(Math.abs(saldo))}</p>
       </section>
@@ -556,6 +667,11 @@ export function GantianView({
       <Sheet open={sheet === 'nama'} title="Ganti Nama" onClose={() => setSheet(null)}>
         <NamaForm nama={nama} onDone={() => setSheet(null)} />
       </Sheet>
+      {bagikan && (
+        <Sheet open={sheet === 'bagikan'} title="Bagikan Gantian" onClose={() => setSheet(null)}>
+          <BagikanForm bagikan={bagikan} onDone={() => setSheet(null)} />
+        </Sheet>
+      )}
 
       <Sheet open={selected !== null} title="Catatan" onClose={() => setSelected(null)}>
         {selected && (
@@ -596,6 +712,11 @@ export function GantianView({
                 </ul>
               )}
             </div>
+            {!bisaUbah(selected) ? (
+              <p className="rounded-xl bg-gray-100 p-3 text-sm text-muted">
+                Dicatat {nama}. Hanya dia yang bisa mengubah atau menghapusnya.
+              </p>
+            ) : (
             <div className={`grid gap-3 ${selected.jenis === 'talang' ? 'grid-cols-2' : ''}`}>
               {selected.jenis === 'talang' && (
                 <button
@@ -621,6 +742,7 @@ export function GantianView({
                 <Trash2 size={17} /> Hapus
               </button>
             </div>
+            )}
           </div>
         )}
       </Sheet>

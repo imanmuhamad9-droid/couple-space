@@ -18,6 +18,23 @@ export type Gantian = {
   keterangan: string
   /** Rincian per barang; null/kosong = tidak dirinci. */
   rincian?: Barang[] | null
+  /** Siapa yang mencatat: pemilik aplikasi atau tamu (adik lewat link). */
+  oleh?: 'pemilik' | 'tamu'
+}
+
+export const balikPelaku = (p: Pelaku): Pelaku => (p === 'aku' ? 'dia' : 'aku')
+export const balikPunya = (p: Punya): Punya => (p === 'aku' ? 'dia' : p === 'dia' ? 'aku' : p)
+
+/**
+ * Data disimpan dari sudut pandang pemilik. Tamu melihat dan mengisi dari sudut pandangnya sendiri,
+ * jadi "aku" dan "dia" ditukar di pintu masuk dan keluar. Fungsi ini simetris: balik dua kali = semula.
+ */
+export function balik<T extends { pelaku: Pelaku; rincian?: Barang[] | null }>(g: T): T {
+  return {
+    ...g,
+    pelaku: balikPelaku(g.pelaku),
+    rincian: g.rincian ? g.rincian.map((b) => ({ ...b, punya: balikPunya(b.punya) })) : g.rincian,
+  }
 }
 
 export const jumlahBarang = (rincian: Barang[]) => rincian.reduce((s, b) => s + b.harga, 0)
